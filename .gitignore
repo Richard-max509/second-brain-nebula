@@ -1,0 +1,10 @@
+build/
+build-cmake/
+cmake-build-*/
+*.o
+*.obj
+*.exe
+dist/_*.html
+dist/shot*.png
+.DS_Store
+dist/*.zip

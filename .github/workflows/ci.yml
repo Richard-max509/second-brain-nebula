@@ -1,0 +1,19 @@
+name: build-and-test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build C engine
+        run: make
+      - name: Run tests
+        run: make test
+      - name: Build demo HTML
+        run: make demo
+      - name: Check output
+        run: test -s dist/nebula.html

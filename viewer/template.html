@@ -1,0 +1,2427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第二大脑 · 星云</title>
+<style>
+  :root {
+    --bg: #04050c;
+    --ink: #e8f0ff;
+    --muted: #8fa0bd;
+    --line: rgba(150, 180, 255, 0.16);
+    --glass: rgba(12, 18, 34, 0.62);
+    --accent: #7fd4ff;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, "Microsoft YaHei", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #gl, #labels { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #gl { display: block; cursor: grab; }
+  #gl:active { cursor: grabbing; }
+  #labels { pointer-events: none; }
+
+  .hud { position: fixed; pointer-events: none; z-index: 10; }
+  .hud > * { pointer-events: auto; }
+
+  #brand { top: 26px; left: 30px; }
+  .eyebrow {
+    font-size: 10px; letter-spacing: 0.34em; color: var(--accent);
+    opacity: 0.75; margin-bottom: 8px; font-weight: 600;
+  }
+  #brand h1 {
+    margin: 0; font-size: 26px; font-weight: 300; letter-spacing: 0.12em;
+    text-shadow: 0 0 30px rgba(120, 190, 255, 0.45);
+  }
+  #stats {
+    margin-top: 10px; font-size: 11.5px; color: var(--muted);
+    letter-spacing: 0.06em; font-variant-numeric: tabular-nums;
+  }
+
+  #search-wrap { top: 28px; right: 30px; width: 280px; transition: opacity .3s ease; }
+  body.panel-open #search-wrap { opacity: 0; pointer-events: none; }
+  #search {
+    width: 100%; padding: 11px 14px 11px 38px;
+    border-radius: 10px; border: 1px solid var(--line);
+    background: var(--glass); color: var(--ink);
+    font-size: 13px; outline: none; backdrop-filter: blur(14px);
+    transition: border-color .2s, box-shadow .2s;
+  }
+  #search:focus {
+    border-color: rgba(127, 212, 255, 0.55);
+    box-shadow: 0 0 24px rgba(70, 150, 255, 0.18);
+  }
+  #search::placeholder { color: #66748f; }
+  #search-icon {
+    position: absolute; left: 14px; top: 12px; width: 14px; height: 14px;
+    border: 1.5px solid #6f7f9e; border-radius: 50%;
+  }
+  #search-icon::after {
+    content: ""; position: absolute; width: 6px; height: 1.5px;
+    background: #6f7f9e; transform: rotate(45deg); right: -4px; bottom: 0;
+  }
+  #results {
+    margin-top: 6px; border-radius: 10px; overflow: hidden;
+    background: var(--glass); border: 1px solid transparent;
+    backdrop-filter: blur(14px); display: none;
+  }
+  #results.open { display: block; border-color: var(--line); }
+  .result {
+    padding: 9px 13px; font-size: 12.5px; cursor: pointer;
+    display: flex; gap: 8px; align-items: center; color: #c9d7ee;
+  }
+  .result:hover { background: rgba(120, 170, 255, 0.10); }
+  .result .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+  .result .path { margin-left: auto; font-size: 10px; color: #5e6d88; }
+
+  #legend {
+    bottom: 26px; left: 30px; display: flex; flex-direction: column; gap: 6px;
+    max-width: 320px;
+  }
+  #legend .head {
+    font-size: 10px; letter-spacing: 0.26em; color: #5e6d88;
+    margin-bottom: 4px; pointer-events: none;
+  }
+  .chip {
+    display: flex; align-items: center; gap: 9px; padding: 5px 9px;
+    border-radius: 7px; cursor: pointer; font-size: 11.5px; color: #b9c8e0;
+    border: 1px solid transparent; transition: background .15s, opacity .15s;
+    user-select: none;
+  }
+  .chip:hover { background: rgba(130, 170, 255, 0.09); }
+  .chip .dot {
+    width: 7px; height: 7px; border-radius: 50%; flex: none;
+    box-shadow: 0 0 10px currentColor;
+  }
+  .chip .count { margin-left: auto; color: #5e6d88; font-size: 10px; font-variant-numeric: tabular-nums; }
+  .chip.off { opacity: 0.32; }
+  .chip.off .dot { box-shadow: none; }
+
+  #hint {
+    bottom: 26px; right: 30px; font-size: 10.5px; color: #4e5c75;
+    letter-spacing: 0.08em; text-align: right; line-height: 1.8;
+  }
+
+  #panel {
+    position: fixed;
+    top: 0; right: 0; height: 100%; width: 340px; z-index: 20;
+    background: linear-gradient(180deg, rgba(8,12,24,0.94), rgba(6,9,18,0.97));
+    border-left: 1px solid var(--line); backdrop-filter: blur(20px);
+    transform: translateX(100%); transition: transform .35s cubic-bezier(.2,.8,.2,1);
+    padding: 28px 26px; overflow-y: auto;
+  }
+  #panel.open { transform: translateX(0); }
+  #panel .close {
+    position: absolute; top: 18px; right: 20px; width: 28px; height: 28px;
+    border: 1px solid var(--line); border-radius: 50%; background: none;
+    color: #8fa0bd; cursor: pointer; font-size: 15px; line-height: 1;
+  }
+  #panel .close:hover { color: #fff; border-color: rgba(160,200,255,.5); }
+  #panel .kicker { font-size: 10px; letter-spacing: .28em; color: var(--accent); opacity: .75; }
+  #panel h2 { font-size: 20px; font-weight: 500; margin: 12px 0 6px; line-height: 1.4; }
+  #panel .path { font-size: 10.5px; color: #5e6d88; word-break: break-all; }
+  #panel .excerpt { font-size: 12.5px; color: #a9b7cf; line-height: 1.85; margin: 18px 0; }
+  #panel .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
+  #panel .tag {
+    font-size: 10.5px; padding: 3px 9px; border-radius: 20px;
+    background: rgba(110, 160, 255, 0.10); color: #9fbce8;
+    border: 1px solid rgba(110, 160, 255, 0.16);
+  }
+  #panel .meta {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    padding: 14px 0; margin: 18px 0;
+  }
+  #panel .meta div { font-size: 10px; color: #5e6d88; letter-spacing: .12em; }
+  #panel .meta strong {
+    display: block; font-size: 19px; color: #dce9ff; font-weight: 300;
+    margin-top: 4px; font-variant-numeric: tabular-nums;
+  }
+  #panel .section { font-size: 10px; letter-spacing: .24em; color: #5e6d88; margin: 20px 0 10px; }
+  #panel .neighbor {
+    display: flex; align-items: center; gap: 9px; padding: 8px 4px;
+    font-size: 12.5px; color: #b9c8e0; cursor: pointer; border-radius: 6px;
+  }
+  #panel .neighbor:hover { background: rgba(130,170,255,.08); }
+  #panel .neighbor .dot { width: 5px; height: 5px; border-radius: 50%; flex: none; }
+
+  #loading {
+    position: fixed; inset: 0; display: grid; place-items: center; z-index: 50;
+    background: var(--bg); transition: opacity .8s ease; font-size: 12px;
+    letter-spacing: .3em; color: #6f83a5;
+  }
+  #loading.gone { opacity: 0; pointer-events: none; }
+
+  #toolbar {
+    top: 112px; left: 30px; right: auto; display: flex; gap: 6px; flex-wrap: wrap;
+    justify-content: flex-start; max-width: 600px; transition: opacity .2s;
+  }
+  .tool {
+    border: 1px solid var(--line); background: var(--glass); color: #c9d7ee;
+    font-size: 11.5px; padding: 6px 10px; border-radius: 7px; cursor: pointer;
+    backdrop-filter: blur(12px); transition: background .15s, border-color .15s;
+    font-family: inherit;
+  }
+  .tool:hover { background: rgba(120,170,255,.12); border-color: rgba(150,200,255,.35); }
+  .tool.primary { background: rgba(70,140,255,.22); border-color: rgba(120,190,255,.45); color: #eaf4ff; }
+  .tool.active { background: rgba(120,190,255,.24); border-color: rgba(150,215,255,.55); color: #ffffff; }
+  body.panel-open #toolbar { opacity: 0; pointer-events: none; }
+
+  #modal-back {
+    position: fixed; inset: 0; background: rgba(2,4,10,.62);
+    backdrop-filter: blur(3px); display: none; z-index: 40;
+  }
+  body.modal-open #modal-back { display: block; }
+  #add-modal {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    width: 360px; max-width: calc(100vw - 40px); z-index: 41; display: none;
+    background: linear-gradient(180deg, rgba(14,20,36,.98), rgba(8,12,22,.99));
+    border: 1px solid var(--line); border-radius: 14px; padding: 22px 22px 18px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.55);
+  }
+  body.modal-open #add-modal { display: block; }
+  #add-modal h3 { margin: 0 0 4px; font-size: 16px; font-weight: 500; }
+  #add-modal .modal-sub { margin: 0 0 16px; font-size: 11px; color: #6f83a5; line-height: 1.5; min-height: 16px; }
+  #add-modal label { display: block; font-size: 10px; letter-spacing: .12em; color: #6f83a5; margin-bottom: 10px; }
+  #add-modal input, #add-modal textarea {
+    display: block; width: 100%; margin-top: 5px; padding: 8px 10px;
+    background: rgba(255,255,255,.04); border: 1px solid var(--line);
+    border-radius: 7px; color: var(--ink); font-size: 12.5px; font-family: inherit;
+    outline: none; resize: vertical;
+  }
+  #add-modal input:focus, #add-modal textarea:focus { border-color: rgba(127,212,255,.5); }
+  #add-modal .modal-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+  #ai-back, #file-back {
+    position: fixed; inset: 0; background: rgba(2,4,10,.68);
+    backdrop-filter: blur(4px); display: none; z-index: 44;
+  }
+  body.ai-open #ai-back, body.file-open #file-back { display: block; }
+  #ai-modal, #file-modal {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    z-index: 45; display: none; width: 720px; max-width: calc(100vw - 40px);
+    max-height: calc(100vh - 60px); overflow: auto;
+    background: linear-gradient(180deg, rgba(14,20,36,.99), rgba(8,12,22,.99));
+    border: 1px solid var(--line); border-radius: 14px; padding: 22px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6);
+  }
+  #file-modal { width: 460px; }
+  body.ai-open #ai-modal, body.file-open #file-modal { display: block; }
+  #ai-modal h3, #file-modal h3 { margin: 0 0 6px; font-size: 16px; font-weight: 500; }
+  #ai-modal textarea {
+    width: 100%; height: 360px; margin-top: 10px; padding: 12px;
+    background: rgba(255,255,255,.035); border: 1px solid var(--line);
+    border-radius: 8px; color: #cfdcf2; font-size: 12px; line-height: 1.65;
+    font-family: Consolas, "Cascadia Mono", monospace; resize: vertical; outline: none;
+  }
+  #ai-modal .modal-row, #file-modal .modal-row {
+    display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;
+  }
+  #file-modal label { display: block; font-size: 10px; letter-spacing: .12em; color: #6f83a5; margin: 14px 0 0; }
+  #file-modal select, #file-modal input[type=file] {
+    display: block; width: 100%; margin-top: 6px; padding: 8px 10px;
+    background: rgba(255,255,255,.04); border: 1px solid var(--line);
+    border-radius: 7px; color: var(--ink); font-size: 12.5px; font-family: inherit;
+  }
+
+  @media (max-width: 760px) {
+    #brand h1 { font-size: 20px; }
+    #search-wrap { width: 190px; }
+    #legend { display: none; }
+    #hint { display: none; }
+    #panel { width: 100%; }
+    #toolbar { top: 104px; left: 16px; right: auto; max-width: 300px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="labels"></canvas>
+
+<div id="brand" class="hud">
+  <div class="eyebrow">SECOND BRAIN · 3D NEBULA</div>
+  <h1>第二大脑星云</h1>
+  <div id="stats"></div>
+</div>
+
+<div id="search-wrap" class="hud">
+  <div id="search-icon"></div>
+  <input id="search" type="text" placeholder="搜索笔记 / 标签…" autocomplete="off" spellcheck="false">
+  <div id="results"></div>
+</div>
+
+<div id="legend" class="hud">
+  <div class="head">星团 · 点击筛选</div>
+</div>
+
+<div id="toolbar" class="hud">
+  <button class="tool" id="btn-ai-export" title="把整个星云整理成一份可喂给 AI 的 Markdown">星云导出</button>
+  <button class="tool" id="btn-add">＋ 加星</button>
+  <button class="tool" id="btn-export">导出</button>
+  <button class="tool" id="btn-import">导入星图</button>
+  <button class="tool" id="btn-file-import">导入文件</button>
+  <button class="tool" id="btn-png">PNG</button>
+  <button class="tool" id="btn-demo" title="显示 / 隐藏 185 篇示例知识云">示例云</button>
+  <button class="tool" id="btn-reset" title="清除本地添加，恢复初始星图">重置</button>
+</div>
+
+<input type="file" id="file-import" accept=".json,application/json" hidden>
+
+<div id="modal-back"></div>
+<div id="add-modal">
+  <h3>添加一颗星</h3>
+  <p class="modal-sub" id="add-parent-hint"></p>
+  <label>标题
+    <input id="add-title" maxlength="60" placeholder="一句话说清楚">
+  </label>
+  <label>标签
+    <input id="add-tags" maxlength="80" placeholder="用逗号分隔，可留空">
+  </label>
+  <label>备注
+    <textarea id="add-text" rows="3" maxlength="300" placeholder="展开说说…"></textarea>
+  </label>
+  <div class="modal-row">
+    <button class="tool" id="add-cancel">取消</button>
+    <button class="tool primary" id="add-ok">添加</button>
+  </div>
+</div>
+
+<div id="ai-back"></div>
+<div id="ai-modal">
+  <h3>星云导出 · 给 AI 的规划输入</h3>
+  <p class="modal-sub">复制下面内容，粘贴给 ChatGPT / Claude / Kimi；也可以下载成 .md。</p>
+  <textarea id="ai-text" readonly></textarea>
+  <div class="modal-row">
+    <button class="tool" id="ai-copy">复制</button>
+    <button class="tool primary" id="ai-download">下载 .md</button>
+    <button class="tool" id="ai-close">关闭</button>
+  </div>
+  <p class="modal-sub" id="ai-status" style="margin:10px 0 0; min-height:0;"></p>
+</div>
+
+<div id="file-back"></div>
+<div id="file-modal">
+  <h3>导入本地文件</h3>
+  <p class="modal-sub">选择 .md / .txt 文件，每个文件变成一颗星，放到指定副星团。</p>
+  <label>目标副星团
+    <select id="file-target"></select>
+  </label>
+  <label>文件（可多选）
+    <input type="file" id="file-notes" multiple accept=".md,.markdown,.txt,text/plain">
+  </label>
+  <div class="modal-row">
+    <button class="tool primary" id="file-do">开始导入</button>
+    <button class="tool" id="file-cancel">取消</button>
+  </div>
+  <p class="modal-sub" id="file-status" style="margin:10px 0 0; min-height:0;"></p>
+</div>
+
+<div id="hint" class="hud">
+  拖拽旋转 · 滚轮缩放 · 右键平移<br>点大脑加副星团 · 点彩色星团加星 · “示例云”切换示例数据
+</div>
+
+<div id="panel">
+  <button class="close" id="close-panel">×</button>
+  <div class="kicker" id="p-kicker">NOTE</div>
+  <h2 id="p-title"></h2>
+  <div class="path" id="p-path"></div>
+  <div class="tags" id="p-tags"></div>
+  <div class="excerpt" id="p-excerpt"></div>
+  <div class="meta">
+    <div>连接<strong id="p-degree">0</strong></div>
+    <div>PageRank<strong id="p-pr">0</strong></div>
+  </div>
+  <button class="tool" id="p-add-child" style="width:100%; margin: 2px 0 6px;">＋ 从这颗星延伸</button>
+  <button class="tool" id="p-rename" style="width:100%; margin: 0 0 6px; display:none;">重命名副星团</button>
+  <button class="tool" id="p-import-sub" style="width:100%; margin: 0 0 6px; display:none;">导入内容到这个副星团</button>
+  <div class="section">相连的星</div>
+  <div id="p-neighbors"></div>
+</div>
+
+<div id="loading">正在凝聚星云…</div>
+
+<script>
+"use strict";
+window.addEventListener("error", (e) => {
+  const el = document.getElementById("loading");
+  if (el) { el.classList.remove("gone"); el.textContent = "脚本错误: " + (e.message || e.error); }
+});
+const DATA_PLACEHOLDER = @@NEBULA_DATA@@;
+let DATA = DATA_PLACEHOLDER;
+
+/* ======================================================================
+   数据准备
+   ====================================================================== */
+const PALETTE = [
+  [0.40, 0.86, 1.00], [0.64, 0.56, 1.00], [1.00, 0.54, 0.78],
+  [1.00, 0.74, 0.40], [0.44, 0.96, 0.70], [0.36, 0.66, 1.00],
+  [1.00, 0.89, 0.48], [0.95, 0.47, 0.47], [0.66, 0.92, 0.42],
+  [0.82, 0.47, 1.00], [0.36, 0.96, 0.92], [1.00, 0.62, 0.36],
+];
+const UNCLUSTERED = [0.30, 0.36, 0.52];
+
+if (!DATA) {
+  document.getElementById("loading").textContent = "没有数据：请用 nebula build 重新生成";
+  throw new Error("no data");
+}
+
+/* ---------- 用户添加的星星：存在 localStorage，刷新后仍在 ---------- */
+const BASE_NODE_COUNT = DATA.meta.nodes;
+const BASE_EDGE_COUNT = DATA.meta.edges;
+const STORAGE_KEY = "nebula.graph." + encodeURIComponent(DATA.meta.vault) + "." +
+                    BASE_NODE_COUNT + "." + BASE_EDGE_COUNT;
+
+function storageGet(key) {
+  try { const v = localStorage.getItem(key); if (v !== null) return v; } catch (e) {}
+  try { return sessionStorage.getItem(key); } catch (e) { return null; }
+}
+function storageSet(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch (e) {}
+  try { sessionStorage.setItem(key, value); return true; } catch (e) { return false; }
+}
+function storageRemove(key) {
+  try { localStorage.removeItem(key); } catch (e) {}
+  try { sessionStorage.removeItem(key); } catch (e) {}
+}
+
+function readSavedGraph() {
+  const raw = storageGet(STORAGE_KEY);
+  if (!raw) return null;
+  try {
+    const g = JSON.parse(raw);
+    if (g && g.meta && g.meta.vault === DATA.meta.vault &&
+        Array.isArray(g.nodes) && Array.isArray(g.edges) &&
+        g.nodes.length >= BASE_NODE_COUNT) {
+      return g;
+    }
+  } catch (e) {}
+  return null;
+}
+
+const savedGraph = readSavedGraph();
+if (savedGraph) DATA = savedGraph;
+
+const meta = DATA.meta;
+const nodes = DATA.nodes;
+const edges = DATA.edges;
+const clusters = DATA.clusters;
+
+/* ======================================================================
+   大脑 + 副星团
+   ----------------------------------------------------------------------
+   大脑是中心一颗巨大的白色星；副星团挂在它周围。
+   副星团本身也是 nodes 里的一个节点（kind = "sub"），
+   这样点击、连线、标签、拾取都能复用现有逻辑。
+   ====================================================================== */
+/* 基础呈现 20 个副星团；之后可无限添加 */
+const INITIAL_SUBS = 20;
+const SUB_NAMES = ["记忆", "灵感", "目标", "未命名", "书籍"];
+for (let i = 5; i < INITIAL_SUBS; i++) {
+  SUB_NAMES.push(`未命名 ${i + 1}`);
+}
+
+function hslToRgb(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const hp = ((h % 360) + 360) % 360 / 60;
+  const x = c * (1 - Math.abs(hp % 2 - 1));
+  let r = 0, g = 0, b = 0;
+  if (hp < 1) { r = c; g = x; }
+  else if (hp < 2) { r = x; g = c; }
+  else if (hp < 3) { g = c; b = x; }
+  else if (hp < 4) { g = x; b = c; }
+  else if (hp < 5) { r = x; b = c; }
+  else { r = c; b = x; }
+  const m = l - c / 2;
+  return [r + m, g + m, b + m];
+}
+
+const BASE_SUB_COLORS = [
+  [0.45, 0.90, 1.00],
+  [1.00, 0.55, 0.82],
+  [1.00, 0.78, 0.38],
+  [0.55, 1.00, 0.72],
+  [0.95, 0.48, 0.42],
+];
+
+function subColor(k) {
+  if (k < BASE_SUB_COLORS.length) return BASE_SUB_COLORS[k];
+  return hslToRgb((k * 137.508) % 360, 0.68, 0.66);
+}
+
+/* 前 6 个在内环，之后在外环，一圈 14 个；更多就继续往外扩 */
+function subPosition(k, brain) {
+  let radius, angle;
+  if (k < 6) {
+    radius = 30;
+    angle = -Math.PI / 2 + k * (Math.PI * 2 / 6);
+  } else {
+    const ring = Math.floor((k - 6) / 14) + 1;
+    const idx = (k - 6) % 14;
+    radius = 30 + ring * 34;
+    angle = -Math.PI / 2 + idx * (Math.PI * 2 / 14) + 0.15;
+  }
+  return {
+    x: brain.x + Math.cos(angle) * radius,
+    y: brain.y + (k % 2 ? 9 : -9),
+    z: brain.z + Math.sin(angle) * radius,
+  };
+}
+
+function subName(k) {
+  return SUB_NAMES[k] || "未命名";
+}
+
+function ensureBrain() {
+  let brain = null;
+  let nextId = 0;
+  for (const n of nodes) {
+    if (n.kind === "brain") brain = n;
+    if (n.i >= nextId) nextId = n.i + 1;
+  }
+
+  if (!brain) {
+    brain = {
+      i: nextId++, t: "大脑", c: -1, p: 1, d: 0,
+      x: 0, y: 0, z: 0, g: ["核心"], u: "brain://core",
+      s: "第二大脑的核心。点击下方按钮添加副星团。",
+      kind: "brain",
+    };
+    nodes.push(brain);
+  }
+
+  const subs = nodes.filter(n => n.kind === "sub");
+  for (let k = subs.length; k < INITIAL_SUBS; k++) {
+    const p = subPosition(k, brain);
+    const sub = {
+      i: nextId++,
+      t: subName(k),
+      c: -1, p: 1, d: 1,
+      x: p.x, y: p.y, z: p.z,
+      g: [], u: "brain://sub/" + k,
+      s: "副星团：在这里添加星星，或导入内容。",
+      kind: "sub",
+      color: subColor(k),
+    };
+    nodes.push(sub);
+    edges.push([brain.i, sub.i, 1]);
+    brain.d = (brain.d || 0) + 1;
+  }
+
+  /* 旧数据迁移：如果还没有“书籍”星云，把第一个未命名改成书籍 */
+  if (!nodes.some(n => n.kind === "sub" && n.t === "书籍")) {
+    const candidate = nodes.find(n => n.kind === "sub" && n.t.startsWith("未命名"));
+    if (candidate) {
+      candidate.t = "书籍";
+      candidate.color = BASE_SUB_COLORS[4];
+      candidate.s = "书籍星云：导入书摘、读书笔记，或添加一本书。";
+    }
+  }
+}
+
+ensureBrain();
+
+const N = nodes.length;
+const subById = new Map(nodes.filter(n => n.kind === "sub").map(n => [n.i, n]));
+
+/* 星团人数按当前数据重算（用户可能加了新星） */
+const clusterById = new Map(clusters.map(c => [c.id, c]));
+for (const c of clusters) c.count = 0;
+for (const n of nodes) {
+  const c = clusterById.get(n.c);
+  if (c) c.count++;
+}
+
+const colorOfCluster = (c) => (c >= 0 && c < 64) ? PALETTE[c % PALETTE.length] : UNCLUSTERED;
+function colorOfNode(n) {
+  if (n.kind === "brain") return [1, 1, 1];
+  if (n.kind === "sub") return n.color || [1, 1, 1];
+  if (n.sub != null) {
+    const s = subById.get(n.sub);
+    if (s) return s.color || [1, 1, 1];
+  }
+  return colorOfCluster(n.c);
+}
+
+const adjSets = Array.from({ length: N }, () => new Set());
+for (const [a, b] of edges) {
+  if (adjSets[a] && adjSets[b]) { adjSets[a].add(b); adjSets[b].add(a); }
+}
+const adj = adjSets.map((s) => Array.from(s));
+
+/* ======================================================================
+   WebGL 初始化
+   ====================================================================== */
+const canvas = document.getElementById("gl");
+const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: true });
+if (!gl) {
+  document.getElementById("loading").textContent = "浏览器不支持 WebGL2";
+  throw new Error("webgl2 unavailable");
+}
+
+let W = 1, H = 1, DPR = Math.min(window.devicePixelRatio || 1, 2);
+const FOV = 45 * Math.PI / 180;
+
+function compile(type, src) {
+  src = src.replace(/^\s+/, "");   /* #version 必须是第一行 */
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    console.error(gl.getShaderInfoLog(s), src);
+    throw new Error("shader compile failed");
+  }
+  return s;
+}
+function program(vsSrc, fsSrc) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    console.error(gl.getProgramInfoLog(p));
+    throw new Error("program link failed");
+  }
+  return p;
+}
+function uniforms(p, names) {
+  const u = {};
+  for (const n of names) u[n] = gl.getUniformLocation(p, n);
+  return u;
+}
+function attribs(p, names) {
+  const a = {};
+  for (const n of names) a[n] = gl.getAttribLocation(p, n);
+  return a;
+}
+
+/* ---------- 背景：星空 + 星云尘埃 ---------- */
+const bgProg = program(`
+#version 300 es
+layout(location = 0) in vec2 a_p;
+out vec2 v_uv;
+void main() {
+  v_uv = a_p * 0.5 + 0.5;
+  gl_Position = vec4(a_p, 0.0, 1.0);
+}`, `
+#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 o;
+uniform vec2 u_res;
+uniform float u_time;
+uniform vec2 u_parallax;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i), b = hash21(i + vec2(1, 0));
+  float c = hash21(i + vec2(0, 1)), d = hash21(i + vec2(1, 1));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { v += a * vnoise(p); p = p * 2.03 + 17.0; a *= 0.5; }
+  return v;
+}
+void main() {
+  vec2 uv = v_uv;
+  vec2 d = uv - 0.5;
+  float r = length(d);
+
+  vec3 col = mix(vec3(0.012, 0.016, 0.040), vec3(0.002, 0.003, 0.010), smoothstep(0.0, 0.85, r));
+
+  // 大尺度星云尘埃（视差）
+  vec2 q = uv * 2.6 + u_parallax * 0.45;
+  float n = fbm(q);
+  float n2 = fbm(q * 1.9 + 7.0);
+  col += mix(vec3(0.030, 0.055, 0.135), vec3(0.085, 0.035, 0.140), n2)
+         * smoothstep(0.42, 1.0, n) * 0.95;
+
+  // 深空星点
+  vec2 g = uv * vec2(u_res.x / u_res.y, 1.0) * 150.0 + u_parallax * 12.0;
+  vec2 gi = floor(g);
+  vec2 gf = fract(g) - 0.5;
+  float h = hash21(gi);
+  if (h > 0.965) {
+    float dd = length(gf);
+    float tw = 0.65 + 0.35 * sin(u_time * 1.6 + h * 80.0);
+    float b = (0.25 + 0.75 * hash21(gi + 11.3)) * tw;
+    col += vec3(0.55, 0.68, 0.95) * b * (1.0 - smoothstep(0.0, 0.17, dd)) * 0.75;
+  }
+
+  // 暗角
+  col *= 1.0 - 0.35 * smoothstep(0.20, 1.05, r);
+  o = vec4(col, 1.0);
+}`);
+
+/* ---------- 星星 ---------- */
+const starProg = program(`
+#version 300 es
+precision highp float;
+layout(location = 0) in vec3 a_pos;
+layout(location = 1) in vec3 a_col;
+layout(location = 2) in float a_size;
+layout(location = 3) in float a_glow;
+layout(location = 4) in float a_phase;
+layout(location = 5) in float a_id;
+layout(location = 6) in float a_vis;
+
+uniform mat4 u_vp;
+uniform float u_px;
+uniform float u_time;
+uniform float u_selected;
+
+out vec3 v_col;
+out float v_glow;
+out float v_soft;
+
+void main() {
+  vec4 clip = u_vp * vec4(a_pos, 1.0);
+  gl_Position = clip;
+  float depth = max(clip.w, 1.0);
+  float size = a_size;
+  if (a_id >= 0.0 && abs(a_id - u_selected) < 0.5) size *= 1.9;
+  v_soft = a_id < -0.5 ? 1.0 : 0.0;   // 星尘（id = -1）用柔和形状
+  v_glow = a_glow * a_vis;
+  v_col = a_col;
+  float tw = 0.90 + 0.10 * sin(u_time * 1.3 + a_phase);
+  v_glow *= tw;
+  gl_PointSize = clamp(size * u_px / depth, 1.0, 72.0);
+}`, `
+#version 300 es
+precision highp float;
+in vec3 v_col;
+in float v_glow;
+in float v_soft;
+out vec4 o;
+void main() {
+  vec2 p = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(p, p);
+  if (r2 > 1.0) discard;
+
+  if (v_soft > 0.5) {
+    float halo = exp(-r2 * 2.6);
+    o = vec4(v_col * halo * v_glow, 1.0);
+    return;
+  }
+
+  float core = exp(-r2 * 9.0);
+  float halo = exp(-r2 * 2.4) * 0.55;
+  float sx = exp(-abs(p.x) * 24.0) * exp(-abs(p.y) * 3.2);
+  float sy = exp(-abs(p.y) * 24.0) * exp(-abs(p.x) * 3.2);
+  float spike = (sx + sy) * 0.55;
+  float a = core + halo + spike;
+  vec3 c = v_col * a + vec3(1.0) * core * core * 0.65;
+  o = vec4(c * v_glow, 1.0);
+}`);
+
+/* ---------- 星丝 ---------- */
+const linkProg = program(`
+#version 300 es
+precision highp float;
+layout(location = 0) in vec3 a_pos;
+layout(location = 1) in vec3 a_col;
+uniform mat4 u_vp;
+out vec3 v_col;
+void main() {
+  gl_Position = u_vp * vec4(a_pos, 1.0);
+  v_col = a_col;
+}`, `
+#version 300 es
+precision highp float;
+in vec3 v_col;
+out vec4 o;
+void main() { o = vec4(v_col, 1.0); }`);
+
+/* 选中节点的星丝：统一颜色，更亮 */
+const selLinkProg = program(`
+#version 300 es
+layout(location = 0) in vec3 a_pos;
+uniform mat4 u_vp;
+void main() { gl_Position = u_vp * vec4(a_pos, 1.0); }`, `
+#version 300 es
+precision highp float;
+out vec4 o;
+uniform vec3 u_color;
+void main() { o = vec4(u_color, 1.0); }`);
+
+/* ---------- 后处理 ---------- */
+const FS_VERT = `
+#version 300 es
+layout(location = 0) in vec2 a_p;
+out vec2 v_uv;
+void main() { v_uv = a_p * 0.5 + 0.5; gl_Position = vec4(a_p, 0.0, 1.0); }`;
+
+const brightProg = program(FS_VERT, `
+#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 o;
+uniform sampler2D u_tex;
+uniform float u_threshold;
+void main() {
+  vec3 c = texture(u_tex, v_uv).rgb;
+  float br = max(c.r, max(c.g, c.b));
+  float k = max(br - u_threshold, 0.0) / max(br, 1e-4);
+  o = vec4(c * k, 1.0);
+}`);
+
+const blurProg = program(FS_VERT, `
+#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 o;
+uniform sampler2D u_tex;
+uniform vec2 u_dir;
+uniform vec2 u_texel;
+void main() {
+  vec2 d = u_dir * u_texel;
+  vec3 c = texture(u_tex, v_uv).rgb * 0.227027;
+  c += (texture(u_tex, v_uv + d * 1.384615).rgb + texture(u_tex, v_uv - d * 1.384615).rgb) * 0.316216;
+  c += (texture(u_tex, v_uv + d * 3.230769).rgb + texture(u_tex, v_uv - d * 3.230769).rgb) * 0.070270;
+  o = vec4(c, 1.0);
+}`);
+
+const compProg = program(FS_VERT, `
+#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 o;
+uniform sampler2D u_scene;
+uniform sampler2D u_bloom;
+uniform vec2 u_res;
+uniform float u_time;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+vec3 aces(vec3 x) {
+  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+void main() {
+  vec3 scene = texture(u_scene, v_uv).rgb;
+  vec3 bloom = texture(u_bloom, v_uv).rgb;
+  vec3 col = scene + bloom * 0.68;
+  col = aces(col);
+  vec2 d = v_uv - 0.5;
+  float vig = 1.0 - smoothstep(0.30, 1.05, length(d) * 1.5);
+  col *= 0.68 + 0.32 * vig;
+  col += (hash(v_uv * u_res + u_time) - 0.5) * 0.0045;
+  o = vec4(pow(max(col, 0.0), vec3(0.94)), 1.0);
+}`);
+
+/* ======================================================================
+   几何缓冲
+   ====================================================================== */
+function makeBuffer(data) {
+  const b = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  return b;
+}
+
+const starPos = new Float32Array(N * 3);
+const starMeta = new Float32Array(N * 8);
+const nodeProjectedColor = new Float32Array(N * 3);
+
+for (let i = 0; i < N; i++) {
+  const n = nodes[i];
+  const c = colorOfNode(n);
+  starPos[i * 3] = n.x;
+  starPos[i * 3 + 1] = n.y;
+  starPos[i * 3 + 2] = n.z;
+
+  const m = i * 8;
+  let size = 0.50 + 1.80 * Math.pow(Math.max(n.p, 0), 0.5);
+  let glow = 0.60 + 0.80 * Math.pow(Math.max(n.p, 0), 0.4);
+  if (n.kind === "brain") {
+    size = 8.5;
+    glow = 1.7;
+  } else if (n.kind === "sub") {
+    size = 4.6;
+    glow = 1.40;
+  }
+  starMeta[m] = c[0]; starMeta[m + 1] = c[1]; starMeta[m + 2] = c[2];
+  starMeta[m + 3] = size;
+  starMeta[m + 4] = glow;
+  starMeta[m + 5] = (i * 12.9898) % 6.283;
+  starMeta[m + 6] = i;       // id
+  starMeta[m + 7] = 1.0;     // visibility
+  nodeProjectedColor[i * 3] = c[0];
+  nodeProjectedColor[i * 3 + 1] = c[1];
+  nodeProjectedColor[i * 3 + 2] = c[2];
+}
+
+/* 星尘：按星团中心铺一层柔光云，节点本身保持清晰 */
+const clusterCentroids = clusters.map((c) => {
+  let x = 0, y = 0, z = 0, k = 0;
+  for (const n of nodes) if (n.c === c.id) { x += n.x; y += n.y; z += n.z; k++; }
+  k = Math.max(1, k);
+  return { id: c.id, x: x / k, y: y / k, z: z / k };
+});
+
+const INNER_DUST = 54;
+const OUTER_DUST = 54;
+const dustCount = clusterCentroids.length * (INNER_DUST + OUTER_DUST) + N;
+const dustPos = new Float32Array(dustCount * 3);
+const dustMeta = new Float32Array(dustCount * 8);
+const dustCluster = new Int16Array(dustCount);
+let dseed = 1234567;
+function drand() { dseed = (dseed * 16807) % 2147483647; return (dseed - 1) / 2147483646; }
+let di = 0;
+for (const cc of clusterCentroids) {
+  const c = colorOfCluster(cc.id);
+  for (let k = 0; k < INNER_DUST + OUTER_DUST; k++) {
+    const outer = k >= INNER_DUST;
+    const th = drand() * 6.2831853;
+    const u = drand() * 2 - 1;
+    const rr = Math.sqrt(Math.max(0, 1 - u * u));
+    const rad = outer ? 18.0 * Math.pow(drand(), 0.6) : 7.5 * Math.pow(drand(), 0.55);
+    dustPos[di * 3] = cc.x + rr * Math.cos(th) * rad;
+    dustPos[di * 3 + 1] = cc.y + u * rad;
+    dustPos[di * 3 + 2] = cc.z + rr * Math.sin(th) * rad;
+    const m = di * 8;
+    const dim = outer ? 0.030 + 0.018 * drand() : 0.090 + 0.050 * drand();
+    dustMeta[m] = c[0] * dim; dustMeta[m + 1] = c[1] * dim; dustMeta[m + 2] = c[2] * dim;
+    dustMeta[m + 3] = outer ? 10.0 + 7.0 * drand() : 3.5 + 3.5 * drand();
+    dustMeta[m + 4] = 0.55 + 0.35 * drand();
+    dustMeta[m + 5] = drand() * 6.2831853;
+    dustMeta[m + 6] = -1;
+    dustMeta[m + 7] = 1.0;
+    dustCluster[di] = cc.id;
+    di++;
+  }
+}
+for (let i = 0; i < N; i++) {
+  const n = nodes[i];
+  const c = colorOfNode(n);
+  const spread = 1.6;
+  dustPos[di * 3] = n.x + (drand() - 0.5) * spread * 2;
+  dustPos[di * 3 + 1] = n.y + (drand() - 0.5) * spread * 2;
+  dustPos[di * 3 + 2] = n.z + (drand() - 0.5) * spread * 2;
+  const m = di * 8;
+  const dim = 0.10 + 0.06 * drand();
+  dustMeta[m] = c[0] * dim; dustMeta[m + 1] = c[1] * dim; dustMeta[m + 2] = c[2] * dim;
+  dustMeta[m + 3] = 2.0 + 2.0 * drand();
+  dustMeta[m + 4] = 0.55;
+  dustMeta[m + 5] = drand() * 6.2831853;
+  dustMeta[m + 6] = -1;
+  dustMeta[m + 7] = 1.0;
+  dustCluster[di] = n.c;
+  di++;
+}
+
+/* 大脑和副星团的柔光：让中心的白色“大脑”真正有体积 */
+const haloNodes = nodes.filter(n => n.kind === "brain" || n.kind === "sub");
+let haloCount = 0;
+for (const n of haloNodes) haloCount += (n.kind === "brain") ? 40 : 24;
+const haloPos = new Float32Array(haloCount * 3);
+const haloMeta = new Float32Array(haloCount * 8);
+let hi = 0;
+for (const n of haloNodes) {
+  const c = colorOfNode(n);
+  const count = (n.kind === "brain") ? 40 : 24;
+  for (let k = 0; k < count; k++) {
+    const th = drand() * 6.2831853;
+    const u = drand() * 2 - 1;
+    const rr = Math.sqrt(Math.max(0, 1 - u * u));
+    const rad = (n.kind === "brain") ? (2 + 18 * drand()) : (1.5 + 5.5 * drand());
+    haloPos[hi * 3] = n.x + rr * Math.cos(th) * rad;
+    haloPos[hi * 3 + 1] = n.y + u * rad;
+    haloPos[hi * 3 + 2] = n.z + rr * Math.sin(th) * rad;
+    const m = hi * 8;
+    const dim = (n.kind === "brain") ? (0.08 + 0.05 * drand()) : (0.14 + 0.07 * drand());
+    haloMeta[m] = c[0] * dim; haloMeta[m + 1] = c[1] * dim; haloMeta[m + 2] = c[2] * dim;
+    haloMeta[m + 3] = (n.kind === "brain") ? (10 + 10 * drand()) : (4 + 4 * drand());
+    haloMeta[m + 4] = 0.5 + 0.4 * drand();
+    haloMeta[m + 5] = drand() * 6.2831853;
+    haloMeta[m + 6] = -1;
+    haloMeta[m + 7] = 1.0;
+    hi++;
+  }
+}
+
+/* 装饰性星点：星团内的微星 + 远景星场（只参与渲染，不是笔记） */
+const SPARK_PER_CLUSTER = 46;
+const BRAIN_SPARKS = 80;
+const SUB_SPARKS = 28;
+const FIELD_STARS = 420;
+const brainNode = nodes.find(n => n.kind === "brain");
+const subNodes = nodes.filter(n => n.kind === "sub");
+const sparkCount = clusterCentroids.length * SPARK_PER_CLUSTER +
+                   (brainNode ? BRAIN_SPARKS : 0) +
+                   subNodes.length * SUB_SPARKS + FIELD_STARS;
+const sparkPos = new Float32Array(sparkCount * 3);
+const sparkMeta = new Float32Array(sparkCount * 8);
+const sparkCluster = new Int16Array(sparkCount);
+let si = 0;
+for (const cc of clusterCentroids) {
+  const c = colorOfCluster(cc.id);
+  for (let k = 0; k < SPARK_PER_CLUSTER; k++) {
+    const th = drand() * 6.2831853;
+    const u = drand() * 2 - 1;
+    const rr = Math.sqrt(Math.max(0, 1 - u * u));
+    const rad = 6.0 * Math.pow(drand(), 0.6);
+    sparkPos[si * 3] = cc.x + rr * Math.cos(th) * rad;
+    sparkPos[si * 3 + 1] = cc.y + u * rad;
+    sparkPos[si * 3 + 2] = cc.z + rr * Math.sin(th) * rad;
+    const m = si * 8;
+    const b = 0.55 + 0.45 * drand();
+    sparkMeta[m] = (c[0] * 0.7 + 0.3) * b;
+    sparkMeta[m + 1] = (c[1] * 0.7 + 0.3) * b;
+    sparkMeta[m + 2] = (c[2] * 0.7 + 0.3) * b;
+    sparkMeta[m + 3] = 0.30 + 0.45 * drand();
+    sparkMeta[m + 4] = 0.30 + 0.45 * drand();
+    sparkMeta[m + 5] = drand() * 6.2831853;
+    sparkMeta[m + 6] = 20000;
+    sparkMeta[m + 7] = 1.0;
+    sparkCluster[si] = cc.id;
+    si++;
+  }
+}
+
+/* 大脑周围的白色微星：让中心看起来是一团星，而不是一颗白球 */
+if (brainNode) {
+  for (let k = 0; k < BRAIN_SPARKS; k++) {
+    const th = drand() * 6.2831853;
+    const u = drand() * 2 - 1;
+    const rr = Math.sqrt(Math.max(0, 1 - u * u));
+    const rad = 0.8 + 7.5 * Math.pow(drand(), 0.7);
+    sparkPos[si * 3] = brainNode.x + rr * Math.cos(th) * rad;
+    sparkPos[si * 3 + 1] = brainNode.y + u * rad;
+    sparkPos[si * 3 + 2] = brainNode.z + rr * Math.sin(th) * rad;
+    const m = si * 8;
+    const b = 0.55 + 0.45 * drand();
+    sparkMeta[m] = 0.92 * b; sparkMeta[m + 1] = 0.96 * b; sparkMeta[m + 2] = 1.0 * b;
+    sparkMeta[m + 3] = 0.22 + 0.45 * drand();
+    sparkMeta[m + 4] = 0.35 + 0.50 * drand();
+    sparkMeta[m + 5] = drand() * 6.2831853;
+    sparkMeta[m + 6] = 20000;
+    sparkMeta[m + 7] = 1.0;
+    sparkCluster[si] = -1;
+    si++;
+  }
+}
+for (const sub of subNodes) {
+  const c = colorOfNode(sub);
+  for (let k = 0; k < SUB_SPARKS; k++) {
+    const th = drand() * 6.2831853;
+    const u = drand() * 2 - 1;
+    const rr = Math.sqrt(Math.max(0, 1 - u * u));
+    const rad = 1.0 + 5.0 * Math.pow(drand(), 0.7);
+    sparkPos[si * 3] = sub.x + rr * Math.cos(th) * rad;
+    sparkPos[si * 3 + 1] = sub.y + u * rad;
+    sparkPos[si * 3 + 2] = sub.z + rr * Math.sin(th) * rad;
+    const m = si * 8;
+    sparkMeta[m] = c[0] * 0.9; sparkMeta[m + 1] = c[1] * 0.9; sparkMeta[m + 2] = c[2] * 0.9;
+    sparkMeta[m + 3] = 0.18 + 0.40 * drand();
+    sparkMeta[m + 4] = 0.40 + 0.45 * drand();
+    sparkMeta[m + 5] = drand() * 6.2831853;
+    sparkMeta[m + 6] = 20000;
+    sparkMeta[m + 7] = 1.0;
+    sparkCluster[si] = -1;
+    si++;
+  }
+}
+for (let k = 0; k < FIELD_STARS; k++) {
+  const th = drand() * 6.2831853;
+  const u = drand() * 2 - 1;
+  const rr = Math.sqrt(Math.max(0, 1 - u * u));
+  const rad = 150 + 170 * drand();
+  sparkPos[si * 3] = rr * Math.cos(th) * rad;
+  sparkPos[si * 3 + 1] = u * rad * 0.75;
+  sparkPos[si * 3 + 2] = rr * Math.sin(th) * rad;
+  const m = si * 8;
+  const b = 0.20 + 0.25 * drand();
+  sparkMeta[m] = 0.62 * b; sparkMeta[m + 1] = 0.75 * b; sparkMeta[m + 2] = 1.0 * b;
+  sparkMeta[m + 3] = 0.7 + 1.5 * drand();
+  sparkMeta[m + 4] = 0.15 + 0.30 * drand();
+  sparkMeta[m + 5] = drand() * 6.2831853;
+  sparkMeta[m + 6] = 20000;
+  sparkMeta[m + 7] = 1.0;
+  sparkCluster[si] = -1;
+  si++;
+}
+
+/* 星丝 */
+const linkPos = new Float32Array(edges.length * 6);
+const linkCol = new Float32Array(edges.length * 6);
+const edgeList = [];
+for (let e = 0; e < edges.length; e++) {
+  const [a, b] = edges[e];
+  const na = nodes[a], nb = nodes[b];
+  linkPos[e * 6] = na.x; linkPos[e * 6 + 1] = na.y; linkPos[e * 6 + 2] = na.z;
+  linkPos[e * 6 + 3] = nb.x; linkPos[e * 6 + 4] = nb.y; linkPos[e * 6 + 5] = nb.z;
+  edgeList.push([a, b]);
+}
+
+function rebuildLinkColors() {
+  for (let e = 0; e < edgeList.length; e++) {
+    const [a, b] = edgeList[e];
+    const va = starMeta[a * 8 + 7], vb = starMeta[b * 8 + 7];
+    const v = Math.min(va, vb);
+    const f = 0.105 * v;
+    for (let k = 0; k < 3; k++) {
+      linkCol[e * 6 + k] = nodeProjectedColor[a * 3 + k] * f;
+      linkCol[e * 6 + 3 + k] = nodeProjectedColor[b * 3 + k] * f;
+    }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, linkColBuf);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, linkCol);
+}
+
+const starPosBuf = makeBuffer(starPos);
+const starMetaBuf = makeBuffer(starMeta);
+const dustPosBuf = makeBuffer(dustPos);
+const dustMetaBuf = makeBuffer(dustMeta);
+const haloPosBuf = makeBuffer(haloPos);
+const haloMetaBuf = makeBuffer(haloMeta);
+const sparkPosBuf = makeBuffer(sparkPos);
+const sparkMetaBuf = makeBuffer(sparkMeta);
+const linkPosBuf = makeBuffer(linkPos);
+const linkColBuf = makeBuffer(linkCol);
+const quadBuf = makeBuffer(new Float32Array([-1, -1, 3, -1, -1, 3]));
+
+const starVAO = gl.createVertexArray();
+gl.bindVertexArray(starVAO);
+gl.bindBuffer(gl.ARRAY_BUFFER, starPosBuf);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+gl.bindBuffer(gl.ARRAY_BUFFER, starMetaBuf);
+for (let k = 0; k < 6; k++) {
+  gl.enableVertexAttribArray(k + 1);
+  gl.vertexAttribPointer(k + 1, k === 0 ? 3 : 1, gl.FLOAT, false, 32, k === 0 ? 0 : (3 + k - 1) * 4);
+}
+
+const dustVAO = gl.createVertexArray();
+gl.bindVertexArray(dustVAO);
+gl.bindBuffer(gl.ARRAY_BUFFER, dustPosBuf);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+gl.bindBuffer(gl.ARRAY_BUFFER, dustMetaBuf);
+for (let k = 0; k < 6; k++) {
+  gl.enableVertexAttribArray(k + 1);
+  gl.vertexAttribPointer(k + 1, k === 0 ? 3 : 1, gl.FLOAT, false, 32, k === 0 ? 0 : (3 + k - 1) * 4);
+}
+
+const haloVAO = gl.createVertexArray();
+gl.bindVertexArray(haloVAO);
+gl.bindBuffer(gl.ARRAY_BUFFER, haloPosBuf);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+gl.bindBuffer(gl.ARRAY_BUFFER, haloMetaBuf);
+for (let k = 0; k < 6; k++) {
+  gl.enableVertexAttribArray(k + 1);
+  gl.vertexAttribPointer(k + 1, k === 0 ? 3 : 1, gl.FLOAT, false, 32, k === 0 ? 0 : (3 + k - 1) * 4);
+}
+
+const sparkVAO = gl.createVertexArray();
+gl.bindVertexArray(sparkVAO);
+gl.bindBuffer(gl.ARRAY_BUFFER, sparkPosBuf);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+gl.bindBuffer(gl.ARRAY_BUFFER, sparkMetaBuf);
+for (let k = 0; k < 6; k++) {
+  gl.enableVertexAttribArray(k + 1);
+  gl.vertexAttribPointer(k + 1, k === 0 ? 3 : 1, gl.FLOAT, false, 32, k === 0 ? 0 : (3 + k - 1) * 4);
+}
+
+const linkVAO = gl.createVertexArray();
+gl.bindVertexArray(linkVAO);
+gl.bindBuffer(gl.ARRAY_BUFFER, linkPosBuf);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+gl.bindBuffer(gl.ARRAY_BUFFER, linkColBuf);
+gl.enableVertexAttribArray(1);
+gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+
+const quadVAO = gl.createVertexArray();
+gl.bindVertexArray(quadVAO);
+gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+gl.bindVertexArray(null);
+
+/* 选中节点的星丝 */
+const selectedLinkPos = new Float32Array(4096 * 3);
+const selectedLinkBuf = makeBuffer(selectedLinkPos);
+let selectedLinkCount = 0;
+const selLinkVAO = gl.createVertexArray();
+gl.bindVertexArray(selLinkVAO);
+gl.bindBuffer(gl.ARRAY_BUFFER, selectedLinkBuf);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+gl.bindVertexArray(null);
+
+/* ======================================================================
+   离屏缓冲
+   ====================================================================== */
+function createTarget(w, h) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { tex, fb, w, h };
+}
+function deleteTarget(t) { if (!t) return; gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); }
+
+let sceneTarget = null, bloomA = null, bloomB = null;
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(2, Math.floor(window.innerWidth * DPR));
+  const h = Math.max(2, Math.floor(window.innerHeight * DPR));
+  if (w === canvas.width && h === canvas.height) return;
+  canvas.width = W = w;
+  canvas.height = H = h;
+
+  const lc = document.getElementById("labels");
+  lc.width = Math.floor(window.innerWidth * DPR);
+  lc.height = Math.floor(window.innerHeight * DPR);
+
+  deleteTarget(sceneTarget); deleteTarget(bloomA); deleteTarget(bloomB);
+  sceneTarget = createTarget(W, H);
+  bloomA = createTarget(Math.max(2, W >> 1), Math.max(2, H >> 1));
+  bloomB = createTarget(Math.max(2, W >> 1), Math.max(2, H >> 1));
+  rebuildLinkColors();
+}
+window.addEventListener("resize", resize);
+
+/* ======================================================================
+   矩阵与相机
+   ====================================================================== */
+function mat4() { return new Float32Array(16); }
+function perspective(out, fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  out.fill(0);
+  out[0] = f / aspect; out[5] = f; out[10] = (far + near) * nf; out[11] = -1;
+  out[14] = 2 * far * near * nf;
+  return out;
+}
+function lookAt(out, eye, center, up) {
+  let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+  let zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+  let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+  let xl = Math.hypot(xx, xy, xz) || 1; xx /= xl; xy /= xl; xz /= xl;
+  const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+  out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+  out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+  out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+  out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+  out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+  out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+  out[15] = 1;
+  return out;
+}
+function multiply(out, a, b) {
+  for (let c = 0; c < 4; c++) {
+    const b0 = b[c * 4], b1 = b[c * 4 + 1], b2 = b[c * 4 + 2], b3 = b[c * 4 + 3];
+    out[c * 4] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
+    out[c * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
+    out[c * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+    out[c * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+  }
+  return out;
+}
+
+const cam = {
+  yaw: 0.62, pitch: 0.40, dist: 170,
+  yawGoal: 0.62, pitchGoal: 0.40, distGoal: 170,
+  target: [0, 0, 0], targetGoal: [0, 0, 0],
+};
+
+/* 刷新（比如加完星星）后回到原来的视角 */
+try {
+  const sc = JSON.parse(sessionStorage.getItem("nebula.cam") || "null");
+  if (sc && isFinite(sc.yaw) && isFinite(sc.pitch) && isFinite(sc.dist) && Array.isArray(sc.target)) {
+    cam.yaw = cam.yawGoal = sc.yaw;
+    cam.pitch = cam.pitchGoal = sc.pitch;
+    cam.dist = cam.distGoal = sc.dist;
+    cam.target = cam.targetGoal = [sc.target[0], sc.target[1], sc.target[2]];
+  }
+} catch (e) {}
+const proj = mat4(), view = mat4(), vp = mat4();
+
+function cameraEye() {
+  const cp = Math.cos(cam.pitch);
+  return [
+    cam.target[0] + cam.dist * cp * Math.sin(cam.yaw),
+    cam.target[1] + cam.dist * Math.sin(cam.pitch),
+    cam.target[2] + cam.dist * cp * Math.cos(cam.yaw),
+  ];
+}
+
+/* ======================================================================
+   交互
+   ====================================================================== */
+const state = {
+  selected: -1,
+  hovered: -1,
+  dragging: false,
+  panning: false,
+  moved: 0,
+  lastX: 0, lastY: 0,
+  idle: 0,
+  query: "",
+  hiddenClusters: new Set(),
+  showBase: false,   /* 默认只显示大脑 + 副星团；示例知识云用按钮打开 */
+  intro: 0,
+};
+
+function projectPoint(p) {
+  const x = p[0], y = p[1], z = p[2];
+  const cw = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
+  if (cw <= 0.001) return null;
+  const cx = vp[0] * x + vp[4] * y + vp[8] * z + vp[12];
+  const cy = vp[1] * x + vp[5] * y + vp[9] * z + vp[13];
+  return [ (cx / cw * 0.5 + 0.5) * window.innerWidth,
+           (1 - (cy / cw * 0.5 + 0.5)) * window.innerHeight,
+           cw ];
+}
+
+function pick(mx, my) {
+  let best = -1, bestD = 18, bestZ = Infinity;
+  for (let i = 0; i < N; i++) {
+    if (starMeta[i * 8 + 7] < 0.3) continue;
+    const p = projectPoint([nodes[i].x, nodes[i].y, nodes[i].z]);
+    if (!p) continue;
+    const d = Math.hypot(p[0] - mx, p[1] - my);
+    if (d < 18 && (d < bestD || (d < bestD + 5 && p[2] < bestZ))) {
+      best = i;
+      bestD = Math.min(bestD, d);
+      bestZ = p[2];
+    }
+  }
+  return best;
+}
+
+canvas.addEventListener("pointerdown", (ev) => {
+  canvas.setPointerCapture(ev.pointerId);
+  state.dragging = true;
+  state.panning = ev.button === 2 || ev.shiftKey;
+  state.moved = 0;
+  state.lastX = ev.clientX;
+  state.lastY = ev.clientY;
+  state.idle = 0;
+});
+window.addEventListener("pointermove", (ev) => {
+  if (state.dragging) {
+    const dx = ev.clientX - state.lastX;
+    const dy = ev.clientY - state.lastY;
+    state.lastX = ev.clientX;
+    state.lastY = ev.clientY;
+    state.moved += Math.abs(dx) + Math.abs(dy);
+    state.idle = 0;
+    if (state.panning) {
+      const eye = cameraEye();
+      let fx = cam.target[0] - eye[0], fy = cam.target[1] - eye[1], fz = cam.target[2] - eye[2];
+      const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+      let rx = fy * 0 - fz * 1, ry = fz * 0 - fx * 0, rz = fx * 1 - fy * 0;
+      const rl = Math.hypot(rx, ry, rz) || 1; rx /= rl; ry /= rl; rz /= rl;
+      const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+      const s = cam.dist * 0.0018;
+      cam.targetGoal[0] += (-rx * dx + ux * dy) * s;
+      cam.targetGoal[1] += (-ry * dx + uy * dy) * s;
+      cam.targetGoal[2] += (-rz * dx + uz * dy) * s;
+    } else {
+      cam.yawGoal -= dx * 0.0045;
+      cam.pitchGoal = Math.max(-1.35, Math.min(1.35, cam.pitchGoal + dy * 0.0045));
+    }
+  } else {
+    const id = pick(ev.clientX, ev.clientY);
+    if (id !== state.hovered) {
+      state.hovered = id;
+      canvas.style.cursor = id >= 0 ? "pointer" : "grab";
+    }
+  }
+});
+window.addEventListener("pointerup", (ev) => {
+  if (!state.dragging) return;
+  state.dragging = false;
+  if (state.moved < 5 && !state.panning) {
+    const id = pick(ev.clientX, ev.clientY);
+    if (id >= 0) selectNode(id, false);
+    else closePanel();
+  }
+});
+canvas.addEventListener("wheel", (ev) => {
+  ev.preventDefault();
+  cam.distGoal = Math.max(26, Math.min(380, cam.distGoal * Math.exp(ev.deltaY * 0.0011)));
+  state.idle = 0;
+}, { passive: false });
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+window.addEventListener("keydown", (ev) => {
+  if (document.body.classList.contains("ai-open")) {
+    if (ev.code === "Escape") closeAIModal();
+    return;
+  }
+  if (document.body.classList.contains("file-open")) {
+    if (ev.code === "Escape") closeFileModal();
+    return;
+  }
+  if (document.body.classList.contains("modal-open")) {
+    if (ev.code === "Escape") closeAddModal();
+    return;
+  }
+  if (ev.code === "Space") { ev.preventDefault(); resetView(); }
+  if (ev.code === "Escape") closePanel();
+});
+
+/* ======================================================================
+   UI
+   ====================================================================== */
+const statsEl = document.getElementById("stats");
+
+function updateStats() {
+  const visibleNotes = nodes.filter(n => !n.kind && (state.showBase || n.user)).length;
+  const subs = nodes.filter(n => n.kind === "sub").length;
+  statsEl.textContent = `${visibleNotes} 笔记 · ${subs} 副星团`;
+}
+updateStats();
+
+const legendEl = document.getElementById("legend");
+clusters.slice().sort((a, b) => b.count - a.count).forEach((c) => {
+  const chip = document.createElement("div");
+  chip.className = "chip";
+  const col = colorOfCluster(c.id);
+  chip.innerHTML = `<span class="dot" style="background:rgb(${col.map(v => Math.round(v * 255)).join(",")});color:rgb(${col.map(v => Math.round(v * 255)).join(",")})"></span>
+    <span>${escapeHtml(c.label)}</span><span class="count">${c.count}</span>`;
+  chip.addEventListener("click", () => {
+    if (state.hiddenClusters.has(c.id)) state.hiddenClusters.delete(c.id);
+    else state.hiddenClusters.add(c.id);
+    chip.classList.toggle("off");
+    applyFilter();
+  });
+  legendEl.appendChild(chip);
+});
+legendEl.style.display = state.showBase ? "flex" : "none";
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+const searchEl = document.getElementById("search");
+const resultsEl = document.getElementById("results");
+
+function matchNode(n) {
+  if (!state.query) return true;
+  const q = state.query;
+  if (n.t.toLowerCase().includes(q)) return true;
+  if (n.g && n.g.some(t => t.toLowerCase().includes(q))) return true;
+  return false;
+}
+
+function applyFilter() {
+  const clusterVis = new Array(clusters.length).fill(state.showBase ? 1.0 : 0.0);
+  const matchedClusters = new Set();
+
+  for (let i = 0; i < N; i++) {
+    const n = nodes[i];
+    let v = 1.0;
+    if (!state.showBase && !n.kind && !n.user) {
+      v = 0.0;   /* 默认隐藏 C 生成的示例笔记（含未归类） */
+    }
+    if (state.showBase && state.hiddenClusters.size && state.hiddenClusters.has(n.c)) v *= 0.04;
+    if (state.query) {
+      const hit = matchNode(n);
+      v *= hit ? 1.0 : 0.07;
+      if (hit && state.showBase) matchedClusters.add(n.c);
+    }
+    if (state.selected >= 0 && i !== state.selected && state.query === "") v *= 0.85;
+    starMeta[i * 8 + 7] = v;
+  }
+
+  for (let c = 0; c < clusters.length; c++) {
+    const id = clusters[c].id;
+    if (!state.showBase) clusterVis[c] = 0.0;
+    else if (state.hiddenClusters.has(id)) clusterVis[c] = 0.02;
+    else if (state.query) clusterVis[c] = matchedClusters.has(id) ? 1.0 : 0.05;
+  }
+  for (let d = 0; d < dustCount; d++) {
+    const cid = dustCluster[d];
+    dustMeta[d * 8 + 7] = (cid >= 0 && cid < clusters.length) ? clusterVis[cid] : 1.0;
+  }
+  for (let s = 0; s < sparkCount; s++) {
+    const cid = sparkCluster[s];
+    sparkMeta[s * 8 + 7] = cid >= 0 ? clusterVis[cid] : 0.85;
+  }
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, starMetaBuf);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, starMeta);
+  gl.bindBuffer(gl.ARRAY_BUFFER, dustMetaBuf);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, dustMeta);
+  gl.bindBuffer(gl.ARRAY_BUFFER, sparkMetaBuf);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, sparkMeta);
+  rebuildLinkColors();
+  updateSelectedLinks();
+}
+
+function updateSelectedLinks() {
+  selectedLinkCount = 0;
+  if (state.selected >= 0) {
+    const a = state.selected;
+    for (const b of adj[a]) {
+      if (selectedLinkCount >= 2048) break;
+      const na = nodes[a], nb = nodes[b];
+      selectedLinkPos[selectedLinkCount * 6] = na.x;
+      selectedLinkPos[selectedLinkCount * 6 + 1] = na.y;
+      selectedLinkPos[selectedLinkCount * 6 + 2] = na.z;
+      selectedLinkPos[selectedLinkCount * 6 + 3] = nb.x;
+      selectedLinkPos[selectedLinkCount * 6 + 4] = nb.y;
+      selectedLinkPos[selectedLinkCount * 6 + 5] = nb.z;
+      selectedLinkCount++;
+    }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, selectedLinkBuf);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, selectedLinkPos.subarray(0, Math.max(1, selectedLinkCount * 6)));
+}
+
+function selectNode(id, focus) {
+  state.selected = id;
+  applyFilter();
+  const n = nodes[id];
+  const isBrain = n.kind === "brain";
+  const isSub = n.kind === "sub";
+  const panel = document.getElementById("panel");
+  panel.classList.add("open");
+  document.body.classList.add("panel-open");
+
+  document.getElementById("p-kicker").textContent = isBrain ? "BRAIN" : isSub ? "SUBCLUSTER" : "NOTE";
+  document.getElementById("p-title").textContent = n.t;
+  if (isBrain) {
+    const subs = nodes.filter(n => n.kind === "sub").length;
+    document.getElementById("p-path").textContent = `第二大脑 · 核心 · ${subs} 副星团`;
+    document.getElementById("p-excerpt").textContent = "所有副星团从这里生长。点击下面的按钮添加一个可命名的副星团。";
+  } else if (isSub) {
+    const notesUnder = Math.max(0, (n.d || 0) - 1);
+    document.getElementById("p-path").textContent = `副星团 · ${notesUnder} 颗星`;
+    document.getElementById("p-excerpt").textContent = "在这个副星团里添加星星，或把别人的 JSON 内容导入进来。";
+  } else {
+    document.getElementById("p-path").textContent = n.u || "";
+    document.getElementById("p-excerpt").textContent = n.s || "（这篇笔记还没有摘要）";
+  }
+  document.getElementById("p-degree").textContent = n.d;
+  document.getElementById("p-pr").textContent = (isBrain || isSub) ? "—" : (n.p * 100).toFixed(0) + "%";
+
+  const tagsEl = document.getElementById("p-tags");
+  tagsEl.innerHTML = "";
+  if (isBrain) {
+    const el = document.createElement("span");
+    el.className = "tag";
+    el.textContent = "核心";
+    tagsEl.appendChild(el);
+  } else if (isSub) {
+    const el = document.createElement("span");
+    el.className = "tag";
+    el.textContent = "副星团";
+    tagsEl.appendChild(el);
+  } else {
+    (n.g || []).forEach(t => {
+      const el = document.createElement("span");
+      el.className = "tag";
+      el.textContent = "#" + t;
+      tagsEl.appendChild(el);
+    });
+    if (n.user) {
+      const el = document.createElement("span");
+      el.className = "tag";
+      el.textContent = "用户添加";
+      tagsEl.appendChild(el);
+    }
+  }
+
+  const addChild = document.getElementById("p-add-child");
+  addChild.textContent = isBrain ? "＋ 添加副星团" : isSub ? "＋ 添加星星" : "＋ 从这颗星延伸";
+  document.getElementById("p-rename").style.display = isSub ? "block" : "none";
+  document.getElementById("p-import-sub").style.display = isSub ? "block" : "none";
+
+  const nbEl = document.getElementById("p-neighbors");
+  nbEl.innerHTML = "";
+  const list = adj[id].slice().sort((x, y) => nodes[y].p - nodes[x].p).slice(0, 7);
+  if (!list.length) nbEl.innerHTML = '<div class="neighbor" style="color:#5e6d88">还没有连接</div>';
+  for (const j of list) {
+    const el = document.createElement("div");
+    el.className = "neighbor";
+    const col = colorOfNode(nodes[j]);
+    el.innerHTML = `<span class="dot" style="background:rgb(${col.map(v => Math.round(v * 255)).join(",")})"></span>${escapeHtml(nodes[j].t)}`;
+    el.addEventListener("click", () => selectNode(j, true));
+    nbEl.appendChild(el);
+  }
+
+  if (focus) {
+    cam.targetGoal = [n.x, n.y, n.z];
+    cam.distGoal = Math.max(38, Math.min(cam.distGoal, 85));
+    state.idle = 0;
+  }
+}
+
+document.getElementById("close-panel").addEventListener("click", closePanel);
+
+function closePanel() {
+  state.selected = -1;
+  document.getElementById("panel").classList.remove("open");
+  document.body.classList.remove("panel-open");
+  applyFilter();
+}
+
+function resetView() {
+  cam.targetGoal = [0, 0, 0];
+  cam.distGoal = 170;
+  cam.yawGoal = 0.62;
+  cam.pitchGoal = 0.40;
+  searchEl.value = "";
+  state.query = "";
+  resultsEl.classList.remove("open");
+  closePanel();
+}
+
+/* ======================================================================
+   加星 / 导入导出 / 星云导出
+   ====================================================================== */
+function saveCamera() {
+  try {
+    sessionStorage.setItem("nebula.cam", JSON.stringify({
+      yaw: cam.yawGoal, pitch: cam.pitchGoal, dist: cam.distGoal, target: cam.targetGoal,
+    }));
+  } catch (e) {}
+}
+window.addEventListener("beforeunload", saveCamera);
+
+function openAddModal() {
+  const hint = document.getElementById("add-parent-hint");
+  hint.textContent = state.selected >= 0
+    ? "将连接到：" + nodes[state.selected].t
+    : "未选择父节点，会作为一颗独立的星";
+  document.getElementById("add-title").value = "";
+  document.getElementById("add-tags").value = "";
+  document.getElementById("add-text").value = "";
+  document.body.classList.add("modal-open");
+  setTimeout(() => document.getElementById("add-title").focus(), 30);
+}
+
+function closeAddModal() {
+  document.body.classList.remove("modal-open");
+}
+
+function saveGraph() {
+  DATA.meta.nodes = nodes.length;
+  DATA.meta.edges = edges.length;
+  DATA.meta.clusters = clusters.length;
+  if (!storageSet(STORAGE_KEY, JSON.stringify(DATA))) {
+    alert("浏览器不允许写入本地存储。请用「导出」保存星图。");
+    return;
+  }
+  saveCamera();
+  location.reload();
+}
+
+function addSubcluster(name) {
+  const brain = nodes.find(n => n.kind === "brain");
+  if (!brain) return;
+  const clean = (name || "").trim() || "未命名";
+  const existing = nodes.filter(n => n.kind === "sub");
+
+  let maxId = -1;
+  for (const n of nodes) if (n.i > maxId) maxId = n.i;
+  const id = maxId + 1;
+
+  const k = existing.length;
+  const p = subPosition(k, brain);
+  const sub = {
+    i: id, t: clean, c: -1, p: 1, d: 1,
+    x: p.x, y: p.y, z: p.z,
+    g: [], u: "brain://sub/" + id,
+    s: "副星团：在这里添加星星，或导入内容。",
+    kind: "sub",
+    color: subColor(k),
+  };
+  nodes.push(sub);
+  edges.push([brain.i, id, 1]);
+  brain.d = (brain.d || 0) + 1;
+  saveGraph();
+}
+
+function renameSelectedSub() {
+  const n = nodes[state.selected];
+  if (!n || n.kind !== "sub") return;
+  const name = prompt("副星团名称", n.t);
+  if (name !== null && name.trim()) {
+    n.t = name.trim();
+    saveGraph();
+  }
+}
+
+let pendingSubImport = null;
+
+function importIntoSub() {
+  const n = nodes[state.selected];
+  if (!n || n.kind !== "sub") return;
+  pendingSubImport = n.i;
+  document.getElementById("file-import").click();
+}
+
+function addStar() {
+  const titleEl = document.getElementById("add-title");
+  const title = titleEl.value.trim();
+  if (!title) {
+    titleEl.focus();
+    return;
+  }
+  const tagText = document.getElementById("add-tags").value.trim();
+  const tags = tagText
+    ? tagText.split(/[，,]/).map(s => s.trim()).filter(Boolean).slice(0, 4)
+    : [];
+  const text = document.getElementById("add-text").value.trim();
+  const parent = state.selected;
+  const pnode = parent >= 0 ? nodes[parent] : null;
+  const parentSub = pnode
+    ? (pnode.kind === "sub" ? pnode.i : (pnode.sub != null ? pnode.sub : null))
+    : null;
+
+  let maxId = -1;
+  for (const n of nodes) if (n.i > maxId) maxId = n.i;
+  const id = maxId + 1;
+
+  let x, y, z;
+  if (pnode) {
+    const ang = Math.random() * Math.PI * 2;
+    const rad = 6 + Math.random() * 5;
+    x = pnode.x + Math.cos(ang) * rad;
+    y = pnode.y + (Math.random() - 0.5) * 5;
+    z = pnode.z + Math.sin(ang) * rad;
+  } else {
+    const ang = Math.random() * Math.PI * 2;
+    const rad = 18 + Math.random() * 22;
+    x = Math.cos(ang) * rad;
+    y = (Math.random() - 0.5) * 30;
+    z = Math.sin(ang) * rad;
+  }
+
+  const node = {
+    i: id, t: title,
+    c: (pnode && pnode.kind !== "sub") ? pnode.c : -1,
+    p: 0.55, d: pnode ? 1 : 0,
+    x, y, z, g: tags, u: "user://" + id,
+    s: text || "（用户添加的星，刷新后仍会保留）", user: true,
+    sub: parentSub,
+  };
+  nodes.push(node);
+  if (pnode) {
+    edges.push([parent, id, 1]);
+    pnode.d = (pnode.d || 0) + 1;
+  }
+  const c = clusterById.get(node.c);
+  if (c) c.count++;
+
+  closeAddModal();
+  saveGraph();
+}
+
+function downloadBlob(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+function exportGraph() {
+  const blob = new Blob([JSON.stringify(DATA, null, 1)], { type: "application/json" });
+  downloadBlob(blob, "nebula-graph.json");
+}
+
+/* 星云导出：把整张图整理成一份 Markdown，直接喂给 AI 做规划 */
+function buildAIPlan() {
+  const clean = (s) => String(s || "").replace(/\s+/g, " ").trim();
+  const brain = nodes.find(n => n.kind === "brain");
+  const subs = nodes.filter(n => n.kind === "sub");
+  const userNotes = nodes.filter(n => !n.kind && n.user);
+  const included = new Set();
+  if (brain) included.add(brain.i);
+  for (const s of subs) included.add(s.i);
+  for (const n of userNotes) included.add(n.i);
+
+  const links = [];
+  const seen = new Set();
+  for (const [a, b] of edges) {
+    if (!included.has(a) || !included.has(b)) continue;
+    const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    links.push([a, b]);
+  }
+
+  const lines = [];
+  const stamp = new Date().toLocaleString("zh-CN");
+  lines.push("# 第二大脑星云图 · AI 规划输入", "");
+  lines.push(`> 导出时间：${stamp}`);
+  lines.push(`> 示例知识云：${state.showBase ? "当前显示，但本文件不包含" : "已隐藏，本文件不包含"}`);
+  lines.push("");
+  lines.push("## 给 AI 的任务");
+  lines.push("");
+  lines.push("你是我的第二大脑规划助手。请阅读下面的星云结构，完成：");
+  lines.push("");
+  lines.push("1. 用一句话总结每个副星团的主题和当前空缺；");
+  lines.push("2. 找出重复、孤立、缺少连接的星星，并指出应该合并到哪里；");
+  lines.push("3. 给出未来两周的行动计划，按副星团归类，尽量具体到下一步动作；");
+  lines.push("4. 指出应该新建、重命名或删除的副星团。");
+  lines.push("");
+  lines.push("## 概览");
+  lines.push("");
+  lines.push(`- 大脑：${brain ? "有" : "无"}`);
+  lines.push(`- 副星团：${subs.length}`);
+  lines.push(`- 用户添加的星星：${userNotes.length}`);
+  lines.push(`- 连接：${links.length}`);
+  lines.push("");
+  lines.push("## 大脑");
+  lines.push("");
+  lines.push(brain ? `- ${brain.t}：${clean(brain.s)}` : "- （无）");
+  lines.push("");
+
+  for (const sub of subs) {
+    const own = userNotes.filter(n => n.sub === sub.i);
+    lines.push(`## 副星团：${sub.t}`);
+    lines.push("");
+    lines.push(`- 星星数：${own.length}`);
+    lines.push(`- 说明：${clean(sub.s)}`);
+    if (own.length === 0) {
+      lines.push("- 内容：（空，还没有星星）");
+    } else {
+      for (const n of own) {
+        lines.push(`- 星星：${n.t}`);
+        if (n.g && n.g.length) lines.push(`  - 标签：${n.g.map(t => "#" + t).join(" ")}`);
+        if (n.s) lines.push(`  - 摘要：${clean(n.s)}`);
+        const conn = (adj[n.i] || []).filter(j => included.has(j)).map(j => nodes[j].t);
+        if (conn.length) lines.push(`  - 连接：${conn.join("、")}`);
+      }
+    }
+    lines.push("");
+  }
+
+  const loose = userNotes.filter(n => n.sub == null);
+  lines.push("## 未归类的星星");
+  lines.push("");
+  if (loose.length === 0) {
+    lines.push("- （没有未归类的星）");
+  } else {
+    for (const n of loose) {
+      lines.push(`- ${n.t}`);
+      if (n.g && n.g.length) lines.push(`  - 标签：${n.g.map(t => "#" + t).join(" ")}`);
+      if (n.s) lines.push(`  - 摘要：${clean(n.s)}`);
+    }
+  }
+  lines.push("");
+
+  lines.push("## 连接清单");
+  lines.push("");
+  if (links.length === 0) {
+    lines.push("- （暂无连接）");
+  } else {
+    for (const [a, b] of links) {
+      lines.push(`- ${nodes[a].t} ↔ ${nodes[b].t}`);
+    }
+  }
+  lines.push("");
+  lines.push("---");
+  lines.push("");
+  lines.push("请按“概述 → 问题 → 两周计划 → 副星团调整建议”的结构回答。");
+  lines.push("");
+
+  return lines.join("\n");
+}
+
+function exportForAI() {
+  const md = buildAIPlan();
+  const ta = document.getElementById("ai-text");
+  ta.value = md;
+  document.getElementById("ai-status").textContent = `共 ${md.length} 字，可直接全选复制`;
+  document.body.classList.add("ai-open");
+}
+
+function closeAIModal() {
+  document.body.classList.remove("ai-open");
+}
+
+function copyAIText() {
+  const ta = document.getElementById("ai-text");
+  const status = document.getElementById("ai-status");
+  ta.focus();
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  if (ok) {
+    status.textContent = "已复制到剪贴板";
+    return;
+  }
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(ta.value)
+      .then(() => { status.textContent = "已复制到剪贴板"; })
+      .catch(() => { status.textContent = "复制失败，请手动全选复制"; });
+  } else {
+    status.textContent = "复制失败，请手动全选复制";
+  }
+}
+
+function downloadAIText() {
+  const ta = document.getElementById("ai-text");
+  downloadBlob(new Blob([ta.value], { type: "text/markdown;charset=utf-8" }), "nebula-ai-plan.md");
+  document.getElementById("ai-status").textContent = "已下载 nebula-ai-plan.md";
+}
+
+function exportPNG() {
+  const out = document.createElement("canvas");
+  out.width = canvas.width;
+  out.height = canvas.height;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#04050c";
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(canvas, 0, 0);
+  ctx.drawImage(labelsCanvas, 0, 0);
+  out.toBlob(b => { if (b) downloadBlob(b, "nebula.png"); }, "image/png");
+}
+
+function mergeGraph(g, targetSub = null) {
+  if (!g || !Array.isArray(g.nodes) || !Array.isArray(g.edges)) {
+    alert("导入失败：不是有效的星图文件");
+    return;
+  }
+  const byTitle = new Map(nodes.map(n => [n.t, n]));
+  const map = new Map();
+  const created = [];
+  const targetNode = targetSub != null ? nodes.find(n => n.i === targetSub) : null;
+  let added = 0;
+
+  for (const src of g.nodes) {
+    if (!src || !src.t) continue;
+    if (src.kind === "brain" || src.kind === "sub") continue;
+
+    let dst = byTitle.get(src.t);
+    if (!dst) {
+      const idx = nodes.length;
+      let x = src.x || 0, y = src.y || 0, z = src.z || 0;
+      if (targetNode) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 6 + Math.random() * 5;
+        x = targetNode.x + Math.cos(ang) * rad;
+        y = targetNode.y + (Math.random() - 0.5) * 5;
+        z = targetNode.z + Math.sin(ang) * rad;
+      }
+      dst = {
+        i: idx, t: src.t,
+        c: -1,
+        p: src.p || 0.5, d: 0,
+        x, y, z,
+        g: src.g || [], u: src.u || ("import://" + idx),
+        s: src.s || "（导入的星）", user: true,
+        sub: targetNode ? targetNode.i : (subById.has(src.sub) ? src.sub : null),
+      };
+      nodes.push(dst);
+      byTitle.set(dst.t, dst);
+      created.push(dst);
+      added++;
+    }
+    map.set(src.i, dst.i);
+  }
+
+  if (targetNode) {
+    for (const n of created) {
+      if (!edges.some(([a, b]) => (a === targetNode.i && b === n.i) || (a === n.i && b === targetNode.i))) {
+        edges.push([targetNode.i, n.i, 1]);
+      }
+    }
+  } else {
+    for (const e of g.edges) {
+      const a = map.get(e[0]);
+      const b = map.get(e[1]);
+      if (a == null || b == null || a === b) continue;
+      if (edges.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) continue;
+      edges.push([a, b, 1]);
+    }
+  }
+
+  if (added === 0) {
+    alert("没有新增内容（这份星图可能已经导入过）");
+    return;
+  }
+
+  for (const n of nodes) n.d = 0;
+  for (const [a, b] of edges) {
+    nodes[a].d = (nodes[a].d || 0) + 1;
+    nodes[b].d = (nodes[b].d || 0) + 1;
+  }
+  const byId = new Map(clusters.map(c => [c.id, c]));
+  for (const c of clusters) c.count = 0;
+  for (const n of nodes) {
+    const c = byId.get(n.c);
+    if (c) c.count++;
+  }
+  saveGraph();
+}
+
+function importGraph(file, targetSub = null) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      mergeGraph(JSON.parse(reader.result), targetSub);
+    } catch (e) {
+      alert("导入失败：文件不是 JSON");
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- 本地 .md / .txt 文件导入 ---------- */
+function closeFileModal() {
+  document.body.classList.remove("file-open");
+}
+
+function openFileModal() {
+  const sel = document.getElementById("file-target");
+  sel.innerHTML = "";
+
+  const none = document.createElement("option");
+  none.value = "";
+  none.textContent = "（不归类）";
+  sel.appendChild(none);
+
+  for (const sub of nodes.filter(n => n.kind === "sub")) {
+    const opt = document.createElement("option");
+    opt.value = String(sub.i);
+    opt.textContent = sub.t;
+    sel.appendChild(opt);
+  }
+
+  let preferred = null;
+  if (state.selected >= 0) {
+    const n = nodes[state.selected];
+    if (n.kind === "sub") preferred = n.i;
+    else if (n.sub != null) preferred = n.sub;
+  }
+  if (preferred == null) {
+    const book = nodes.find(n => n.kind === "sub" && n.t === "书籍");
+    if (book) preferred = book.i;
+  }
+  sel.value = preferred != null ? String(preferred) : "";
+
+  document.getElementById("file-notes").value = "";
+  document.getElementById("file-status").textContent = "";
+  document.body.classList.add("file-open");
+}
+
+function fileTitle(name, text) {
+  const m = text.match(/^\s*#\s+(.+)$/m);
+  let title = m ? m[1].trim() : name.replace(/\.[^.]+$/, "");
+  return (title || "未命名").slice(0, 60);
+}
+
+function fileExcerpt(text) {
+  let t = text.replace(/^---[\s\S]*?\r?\n---\r?\n?/, "");
+  t = t.replace(/^#{1,6}\s+.*$/gm, " ");
+  t = t.replace(/\[\[([^\]]+)\]\]/g, "$1");
+  t = t.replace(/[*_`>#\[\]]/g, " ");
+  t = t.replace(/\s+/g, " ").trim();
+  return t.slice(0, 160) || "（空文件）";
+}
+
+function fileTags(text) {
+  const out = new Set();
+  for (const m of text.matchAll(/(?<![\w#])#([\w\u4e00-\u9fff-]+)/g)) {
+    out.add(m[1].toLowerCase());
+    if (out.size >= 4) break;
+  }
+  return Array.from(out);
+}
+
+function addImportedFiles(items, targetId) {
+  const target = targetId != null ? nodes.find(n => n.i === targetId) : null;
+  let maxId = -1;
+  for (const n of nodes) if (n.i > maxId) maxId = n.i;
+
+  for (const item of items) {
+    const id = ++maxId;
+    let x, y, z;
+    if (target) {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 5 + Math.random() * 6;
+      x = target.x + Math.cos(ang) * rad;
+      y = target.y + (Math.random() - 0.5) * 6;
+      z = target.z + Math.sin(ang) * rad;
+    } else {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 25 + Math.random() * 30;
+      x = Math.cos(ang) * rad;
+      y = (Math.random() - 0.5) * 30;
+      z = Math.sin(ang) * rad;
+    }
+
+    const node = {
+      i: id,
+      t: fileTitle(item.name, item.text),
+      c: -1,
+      p: 0.5,
+      d: target ? 1 : 0,
+      x, y, z,
+      g: fileTags(item.text),
+      u: "file://" + item.name,
+      s: fileExcerpt(item.text),
+      user: true,
+      sub: target ? target.i : null,
+    };
+    nodes.push(node);
+    if (target) {
+      edges.push([target.i, id, 1]);
+      target.d = (target.d || 0) + 1;
+    }
+  }
+
+  closeFileModal();
+  saveGraph();
+}
+
+function importLocalFiles() {
+  const files = Array.from(document.getElementById("file-notes").files || []);
+  const status = document.getElementById("file-status");
+  if (files.length === 0) {
+    status.textContent = "先选择文件";
+    return;
+  }
+  const targetId = document.getElementById("file-target").value
+    ? Number(document.getElementById("file-target").value)
+    : null;
+  status.textContent = `正在读取 ${files.length} 个文件…`;
+
+  Promise.all(files.map(f => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: f.name, text: String(reader.result || "") });
+    reader.onerror = reject;
+    reader.readAsText(f, "utf-8");
+  })))
+    .then(items => addImportedFiles(items, targetId))
+    .catch(() => { status.textContent = "读取失败，请重试"; });
+}
+
+function resetGraph() {
+  if (!confirm("清除本地添加的星星，恢复初始星图？")) return;
+  storageRemove(STORAGE_KEY);
+  try { sessionStorage.removeItem("nebula.cam"); } catch (e) {}
+  location.reload();
+}
+
+
+function onAddChild() {
+  const n = nodes[state.selected];
+  if (n && n.kind === "brain") {
+    const name = prompt("给副星团起个名字", "未命名");
+    if (name !== null) addSubcluster(name);
+    return;
+  }
+  openAddModal();
+}
+
+document.getElementById("btn-add").addEventListener("click", openAddModal);
+document.getElementById("p-add-child").addEventListener("click", onAddChild);
+document.getElementById("p-rename").addEventListener("click", renameSelectedSub);
+document.getElementById("p-import-sub").addEventListener("click", importIntoSub);
+document.getElementById("add-cancel").addEventListener("click", closeAddModal);
+document.getElementById("modal-back").addEventListener("click", closeAddModal);
+document.getElementById("add-ok").addEventListener("click", addStar);
+document.getElementById("btn-export").addEventListener("click", exportGraph);
+document.getElementById("btn-ai-export").addEventListener("click", exportForAI);
+document.getElementById("ai-copy").addEventListener("click", copyAIText);
+document.getElementById("ai-download").addEventListener("click", downloadAIText);
+document.getElementById("ai-close").addEventListener("click", closeAIModal);
+document.getElementById("ai-back").addEventListener("click", closeAIModal);
+document.getElementById("btn-file-import").addEventListener("click", openFileModal);
+document.getElementById("file-do").addEventListener("click", importLocalFiles);
+document.getElementById("file-cancel").addEventListener("click", closeFileModal);
+document.getElementById("file-back").addEventListener("click", closeFileModal);
+document.getElementById("btn-import").addEventListener("click", () => {
+  pendingSubImport = null;
+  document.getElementById("file-import").click();
+});
+document.getElementById("file-import").addEventListener("change", (ev) => {
+  const f = ev.target.files[0];
+  const target = pendingSubImport;
+  pendingSubImport = null;
+  if (f) importGraph(f, target);
+  ev.target.value = "";
+});
+function toggleDemoCloud() {
+  state.showBase = !state.showBase;
+  if (!state.showBase && state.selected >= 0 && nodes[state.selected].c >= 0) {
+    closePanel();
+  }
+  document.getElementById("btn-demo").classList.toggle("active", state.showBase);
+  legendEl.style.display = state.showBase ? "flex" : "none";
+  applyFilter();
+  updateStats();
+}
+
+document.getElementById("btn-png").addEventListener("click", exportPNG);
+document.getElementById("btn-demo").addEventListener("click", toggleDemoCloud);
+document.getElementById("btn-reset").addEventListener("click", resetGraph);
+
+searchEl.addEventListener("input", () => {
+  state.query = searchEl.value.trim().toLowerCase();
+  applyFilter();
+  showResults();
+});
+searchEl.addEventListener("focus", showResults);
+searchEl.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") {
+    const first = resultsEl.querySelector(".result");
+    if (first) first.click();
+  }
+  if (ev.key === "Escape") searchEl.blur();
+});
+document.addEventListener("click", (ev) => {
+  if (!resultsEl.contains(ev.target) && ev.target !== searchEl) resultsEl.classList.remove("open");
+});
+
+function showResults() {
+  resultsEl.innerHTML = "";
+  if (!state.query) { resultsEl.classList.remove("open"); return; }
+  const hits = [];
+  for (let i = 0; i < N; i++) {
+    if (matchNode(nodes[i]) && (state.showBase || nodes[i].user || nodes[i].kind)) hits.push(i);
+  }
+  hits.sort((a, b) => nodes[b].p - nodes[a].p);
+  hits.slice(0, 7).forEach(i => {
+    const n = nodes[i];
+    const col = colorOfNode(n);
+    const el = document.createElement("div");
+    el.className = "result";
+    el.innerHTML = `<span class="dot" style="background:rgb(${col.map(v => Math.round(v * 255)).join(",")})"></span>
+      <span>${escapeHtml(n.t)}</span><span class="path">${escapeHtml(n.u || "")}</span>`;
+    el.addEventListener("click", () => {
+      selectNode(i, true);
+      resultsEl.classList.remove("open");
+      searchEl.blur();
+    });
+    resultsEl.appendChild(el);
+  });
+  resultsEl.classList.toggle("open", hits.length > 0);
+}
+
+/* ======================================================================
+   标签绘制
+   ====================================================================== */
+const labelsCanvas = document.getElementById("labels");
+const lctx = labelsCanvas.getContext("2d");
+
+function drawLabels() {
+  const w = window.innerWidth, h = window.innerHeight;
+  lctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  lctx.clearRect(0, 0, w, h);
+
+  const candidates = [];
+  for (let i = 0; i < N; i++) {
+    if (starMeta[i * 8 + 7] < 0.5) continue;
+    const n = nodes[i];
+    if (n.p < 0.38 && i !== state.selected) continue;
+    const p = projectPoint([n.x, n.y, n.z]);
+    if (!p) continue;
+    if (p[0] < -60 || p[0] > w + 60 || p[1] < -30 || p[1] > h + 30) continue;
+    candidates.push({ i, p, z: p[2], pr: n.p });
+  }
+  /* 近的优先占位；绘制时远的先画、近的压在上面 */
+  candidates.sort((a, b) => (a.i === state.selected ? -1 : 0) - (b.i === state.selected ? -1 : 0) || a.z - b.z);
+
+  const placed = [];
+  const chosen = [];
+  for (const c of candidates) {
+    if (chosen.length > 26) break;
+    const n = nodes[c.i];
+    lctx.font = (c.i === state.selected ? "600 13px" : (nodes[c.i].kind === "sub" ? "10.5px" : "11.5px")) + ' "Segoe UI", "Microsoft YaHei", sans-serif';
+    const text = n.t;
+    const tw = lctx.measureText(text).width;
+    const x = c.p[0] + 10, y = c.p[1] - 8;
+    const box = [x - 2, y - 13, tw + 6, 18];
+    let hit = false;
+    for (const b of placed) {
+      if (box[0] < b[0] + b[2] && box[0] + box[2] > b[0] && box[1] < b[1] + b[3] && box[1] + box[3] > b[1]) { hit = true; break; }
+    }
+    if (hit && c.i !== state.selected) continue;
+    placed.push(box);
+    chosen.push(c);
+  }
+
+  chosen.sort((a, b) => (a.i === state.selected ? 1 : 0) - (b.i === state.selected ? 1 : 0) || b.z - a.z);
+
+  for (const c of chosen) {
+    const n = nodes[c.i];
+    const selected = c.i === state.selected;
+    lctx.font = (selected ? "600 13px" : (n.kind === "sub" ? "10.5px" : "11.5px")) + ' "Segoe UI", "Microsoft YaHei", sans-serif';
+    const x = c.p[0] + 10, y = c.p[1] - 8;
+    const col = colorOfNode(n);
+    const fade = selected ? 1 : Math.max(0.55, Math.min(1, 1.3 - c.z / 380));
+
+    lctx.lineWidth = 3;
+    lctx.strokeStyle = `rgba(2,4,10,${0.72 * fade})`;
+    lctx.strokeText(n.t, x, y);
+    lctx.fillStyle = selected ? "rgba(240,248,255,0.98)" : `rgba(214,229,250,${0.82 * fade})`;
+    lctx.fillText(n.t, x, y);
+    lctx.fillStyle = `rgba(${col.map(v => Math.round(v * 255)).join(",")},0.9)`;
+    lctx.fillRect(x - 7, y - 4, 2.5, 2.5);
+  }
+}
+
+/* ======================================================================
+   渲染
+   ====================================================================== */
+const uBg = uniforms(bgProg, ["u_res", "u_time", "u_parallax"]);
+const uStar = uniforms(starProg, ["u_vp", "u_px", "u_time", "u_selected"]);
+const uLink = uniforms(linkProg, ["u_vp"]);
+const uSelLink = uniforms(selLinkProg, ["u_vp", "u_color"]);
+const uBright = uniforms(brightProg, ["u_tex", "u_threshold"]);
+const uBlur = uniforms(blurProg, ["u_tex", "u_dir", "u_texel"]);
+const uComp = uniforms(compProg, ["u_scene", "u_bloom", "u_res", "u_time"]);
+
+let last = performance.now();
+let time = 0;
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  time += dt;
+  state.idle += dt;
+
+  if (state.idle > 6 && !state.dragging && state.selected < 0) cam.yawGoal += dt * 0.035;
+
+  cam.yaw += (cam.yawGoal - cam.yaw) * Math.min(1, dt * 7);
+  cam.pitch += (cam.pitchGoal - cam.pitch) * Math.min(1, dt * 7);
+  cam.dist += (cam.distGoal - cam.dist) * Math.min(1, dt * 5);
+  for (let k = 0; k < 3; k++) cam.target[k] += (cam.targetGoal[k] - cam.target[k]) * Math.min(1, dt * 5);
+
+  resize();
+
+  const eye = cameraEye();
+  perspective(proj, FOV, W / H, 0.5, 2000);
+  lookAt(view, eye, cam.target, [0, 1, 0]);
+  multiply(vp, proj, view);
+
+  /* ---- 场景 ---- */
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneTarget.fb);
+  gl.viewport(0, 0, W, H);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.BLEND);
+
+  gl.useProgram(bgProg);
+  gl.uniform2f(uBg.u_res, W, H);
+  gl.uniform1f(uBg.u_time, time);
+  gl.uniform2f(uBg.u_parallax, Math.sin(cam.yaw) * 0.6 + cam.yaw * 0.15, Math.sin(cam.pitch) * 0.6);
+  gl.bindVertexArray(quadVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);
+
+  gl.useProgram(linkProg);
+  gl.uniformMatrix4fv(uLink.u_vp, false, vp);
+  gl.bindVertexArray(linkVAO);
+  gl.drawArrays(gl.LINES, 0, edgeList.length * 2);
+
+  if (selectedLinkCount > 0) {
+    gl.useProgram(selLinkProg);
+    gl.uniformMatrix4fv(uSelLink.u_vp, false, vp);
+    gl.uniform3f(uSelLink.u_color, 0.26, 0.48, 0.85);
+    gl.bindVertexArray(selLinkVAO);
+    gl.drawArrays(gl.LINES, 0, selectedLinkCount * 2);
+  }
+
+  const px = (H * 0.5) / Math.tan(FOV / 2);
+
+  gl.useProgram(starProg);
+  gl.uniformMatrix4fv(uStar.u_vp, false, vp);
+  gl.uniform1f(uStar.u_px, px);
+  gl.uniform1f(uStar.u_time, time);
+  gl.uniform1f(uStar.u_selected, state.selected);
+
+  gl.bindVertexArray(dustVAO);
+  gl.drawArrays(gl.POINTS, 0, dustCount);
+
+  gl.bindVertexArray(haloVAO);
+  gl.drawArrays(gl.POINTS, 0, haloCount);
+
+  gl.bindVertexArray(sparkVAO);
+  gl.drawArrays(gl.POINTS, 0, sparkCount);
+
+  gl.bindVertexArray(starVAO);
+  gl.drawArrays(gl.POINTS, 0, N);
+
+  /* ---- Bloom ---- */
+  gl.disable(gl.BLEND);
+  const bW = bloomA.w, bH = bloomA.h;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fb);
+  gl.viewport(0, 0, bW, bH);
+  gl.useProgram(brightProg);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sceneTarget.tex);
+  gl.uniform1i(uBright.u_tex, 0);
+  gl.uniform1f(uBright.u_threshold, 0.52);
+  gl.bindVertexArray(quadVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  gl.useProgram(blurProg);
+  gl.uniform1i(uBlur.u_tex, 0);
+  gl.uniform2f(uBlur.u_texel, 1 / bW, 1 / bH);
+  for (let pass = 0; pass < 2; pass++) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomB.fb);
+    gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
+    gl.uniform2f(uBlur.u_dir, 1, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fb);
+    gl.bindTexture(gl.TEXTURE_2D, bloomB.tex);
+    gl.uniform2f(uBlur.u_dir, 0, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  /* ---- 合成 ---- */
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, W, H);
+  gl.useProgram(compProg);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sceneTarget.tex);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
+  gl.uniform1i(uComp.u_scene, 0);
+  gl.uniform1i(uComp.u_bloom, 1);
+  gl.uniform2f(uComp.u_res, W, H);
+  gl.uniform1f(uComp.u_time, time);
+  gl.bindVertexArray(quadVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  drawLabels();
+  requestAnimationFrame(frame);
+}
+
+/* 初始化 */
+resize();
+rebuildLinkColors();
+applyFilter();
+const loadingEl = document.getElementById("loading");
+loadingEl.classList.add("gone");
+setTimeout(() => loadingEl.remove(), 1000);
+requestAnimationFrame((t) => { last = t; frame(t); });
+
+/* 供离屏截图/调试使用 */
+window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph, exportPNG, mergeGraph, addSubcluster, buildAIPlan, addImportedFiles };
+</script>
+</body>
+</html>
