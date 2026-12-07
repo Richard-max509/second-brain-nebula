@@ -304,8 +304,17 @@ server/data/nebula.db
 - 短邀请码、有效期、使用次数、撤销
 - `/j/:code` 短链接
 
-登录/组织窗口 UI 在 Slice 2。  
-明细：[Phase 6A Slice 1](docs/architecture/phase-6a-slice-1.md)
+组织工作台右上角 **“登录 / 组织”** 已接：
+
+- 登录 / 注册
+- 我的组织 / 切换
+- 创建组织
+- 短码加入
+- 邀请码生成、复制、撤销
+
+![登录与组织](docs/preview-auth-org.png)
+
+明细：[Phase 6A Slice 1](docs/architecture/phase-6a-slice-1.md) · [Slice 2](docs/architecture/phase-6a-slice-2.md)
 
 ![大脑面板](docs/preview-brain.png)
 

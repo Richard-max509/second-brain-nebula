@@ -252,6 +252,31 @@
   }
   #invite-modal .modal-row { display: flex; justify-content: flex-end; gap: 7px; margin-top: 10px; flex-wrap: wrap; }
 
+  #auth-back { position: fixed; inset: 0; z-index: 65; display: none; background: rgba(2,4,10,.75); }
+  body.auth-open #auth-back { display: block; }
+  #auth-modal {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    z-index: 66; display: none; width: 620px; max-width: calc(100vw - 36px);
+    max-height: calc(100vh - 60px); overflow: auto; padding: 22px;
+    border: 1px solid var(--line); border-radius: 14px;
+    background: linear-gradient(180deg, rgba(14,21,38,.99), rgba(7,11,21,.99));
+    box-shadow: 0 30px 100px rgba(0,0,0,.65);
+  }
+  body.auth-open #auth-modal { display: block; }
+  #auth-modal h3 { margin: 0 0 6px; font-size: 16px; font-weight: 500; }
+  #auth-modal .auth-row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin-top: 9px; }
+  #auth-modal input, #auth-modal select {
+    border: 1px solid var(--line); border-radius: 7px; background: rgba(255,255,255,.04);
+    color: var(--ink); padding: 8px 9px; font: inherit; font-size: 11px; outline: none;
+  }
+  #auth-modal input { flex: 1; min-width: 130px; }
+  .auth-org-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid rgba(150,180,255,.08); font-size: 11.5px; }
+  .auth-org-item:first-child { border-top: 0; }
+  .auth-org-item .grow { flex: 1; }
+  #auth-modal .modal-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 14px; }
+  #auth-status { min-height: 18px; margin-top: 8px; font-size: 10.5px; color: #8fa6c8; }
+  #org-account-btn { flex: none; }
+
   /* ==================================================================
      群像大脑（本地演示版）
      ================================================================== */
@@ -828,6 +853,7 @@
       <div id="org-meta"></div>
     </div>
     <div id="org-status"><span class="dot"></span><span id="org-status-text">本机存储 · 仅此浏览器</span></div>
+    <button id="org-account-btn" class="org-btn">登录 / 组织</button>
   </header>
   <div id="org-body">
     <aside id="org-side">
@@ -851,6 +877,14 @@
     <button id="org-file-close">×</button>
   </div>
   <div id="org-file-body"></div>
+</div>
+
+<div id="auth-back"></div>
+<div id="auth-modal">
+  <h3>账号与组织</h3>
+  <p class="modal-sub">登录后可创建/加入组织，服务端会校验 owner / admin / member 权限。</p>
+  <div id="auth-body"></div>
+  <div id="auth-status"></div>
 </div>
 
 <div id="bottom-nav">
@@ -5452,6 +5486,243 @@ window.NEBULA_INVITE = {
   document.getElementById("org-file-input").addEventListener("change", uploadFiles);
   document.getElementById("org-file-close").addEventListener("click", closeFilePreview);
   document.getElementById("org-file-back").addEventListener("click", closeFilePreview);
+
+  // ---------------- Phase 6A: 登录 / 组织窗口 ----------------
+  const AUTH_KEY = "nebula.auth.token";
+  let authToken = sessionStorage.getItem(AUTH_KEY) || "";
+  let authUser = null;
+  let authOrgs = [];
+  let authInvites = [];
+  let authBase = location.protocol.startsWith("http") ? location.origin : "http://127.0.0.1:8787";
+  let pendingJoinCode = (location.pathname.match(/^\/j\/([A-Za-z0-9]+)/) || [])[1]
+    || new URLSearchParams(location.search).get("join") || "";
+
+  function authApi(path, options = {}) {
+    const h = { ...(options.headers || {}) };
+    if (options.body && !h["Content-Type"]) h["Content-Type"] = "application/json";
+    if (authToken) h.Authorization = "Bearer " + authToken;
+    return fetch(authBase + path, { ...options, headers: h }).then(async (res) => {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+      return data;
+    });
+  }
+
+  function authStatus(text) {
+    const el = $("auth-status");
+    if (el) el.textContent = text || "";
+  }
+
+  async function refreshAuth() {
+    const body = $("auth-body");
+    if (!body) return;
+    if (!authToken) {
+      authUser = null;
+      body.innerHTML = `
+        <div class="auth-row"><input id="auth-base" value="${esc(authBase)}" placeholder="服务地址"></div>
+        <div class="auth-row"><input id="auth-name" placeholder="名字（至少 2 字）"><input id="auth-pass" type="password" placeholder="密码（至少 6 位）"></div>
+        <div class="modal-row">
+          <button class="tool primary" data-auth="login">登录</button>
+          <button class="tool" data-auth="register">注册并登录</button>
+        </div>
+        ${pendingJoinCode ? `<p class="modal-sub">待加入邀请码：${esc(pendingJoinCode)}</p>` : ""}
+      `;
+      return;
+    }
+    body.innerHTML = `<p class="modal-sub">正在读取账号…</p>`;
+    try {
+      const me = await authApi("/api/auth/me");
+      authUser = me.user;
+      const orgs = await authApi("/api/orgs");
+      authOrgs = orgs.orgs || [];
+      let invites = [];
+      if (serverMode) {
+        try { invites = (await authApi("/api/orgs/" + encodeURIComponent(org().id) + "/invites")).invites || []; } catch (e) {}
+      }
+      authInvites = invites;
+      renderAuthPanel();
+    } catch (e) {
+      authToken = "";
+      sessionStorage.removeItem(AUTH_KEY);
+      authUser = null;
+      authStatus(e.message);
+      refreshAuth();
+    }
+  }
+
+  function renderAuthPanel() {
+    const body = $("auth-body");
+    if (!body || !authUser) return;
+    const current = org();
+    const canManage = serverMode;
+    body.innerHTML = `
+      <div class="auth-row"><b>${esc(authUser.name)}</b><span class="org-muted">已登录</span><button class="org-btn" data-auth="logout">退出</button></div>
+      <div class="org-panel" style="margin-top:10px">
+        <h3>我的组织</h3>
+        ${authOrgs.length ? authOrgs.map((o) => `<div class="auth-org-item">
+          <span class="grow"><b>${esc(o.name)}</b><span class="org-badge">${esc(o.role)}</span></span>
+          <button class="org-btn" data-auth="switch-org" data-id="${o.id}">进入</button>
+        </div>`).join("") : `<div class="org-empty">还没有组织</div>`}
+        <div class="auth-row">
+          <input id="auth-new-org" placeholder="新组织名称">
+          <button class="org-btn" data-auth="create-org">创建组织</button>
+        </div>
+        <div class="auth-row">
+          <input id="auth-join-code" value="${esc(pendingJoinCode)}" placeholder="8 位邀请码">
+          <button class="org-btn" data-auth="join-org">加入组织</button>
+        </div>
+      </div>
+      ${canManage ? `<div class="org-panel">
+        <h3>邀请管理 · ${esc(current.name)}</h3>
+        <div class="auth-row">
+          <select id="auth-inv-role"><option value="member">普通成员</option><option value="admin">管理员</option></select>
+          <select id="auth-inv-ttl"><option value="24">1 天</option><option value="168" selected>7 天</option><option value="720">30 天</option></select>
+          <input id="auth-inv-uses" type="number" min="1" max="100" value="1" style="max-width:80px">
+          <button class="org-btn" data-auth="create-invite">生成邀请码</button>
+        </div>
+        ${authInvites.length ? authInvites.map((i) => `<div class="auth-org-item">
+          <span class="grow">${esc(i.hint)}… <span class="org-muted">${esc(i.role)} · ${i.usedCount}/${i.maxUses}${i.revoked ? " · 已撤销" : ""}</span></span>
+          ${i.revoked ? "" : `<button class="org-btn danger" data-auth="revoke" data-id="${i.id}">撤销</button>`}
+        </div>`).join("") : `<div class="org-empty">还没有邀请码</div>`}
+      </div>` : ""}
+    `;
+  }
+
+  async function authLogin(mode) {
+    authBase = ($("auth-base").value || authBase).trim().replace(/\/+$/, "");
+    const name = ($("auth-name").value || "").trim();
+    const password = $("auth-pass").value || "";
+    if (!name || !password) { authStatus("先填名字和密码"); return; }
+    try {
+      const data = await fetch(authBase + (mode === "register" ? "/api/auth/register" : "/api/auth/login"), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, password })
+      }).then(async (r) => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+        return d;
+      });
+      authToken = data.token;
+      authUser = data.user;
+      sessionStorage.setItem(AUTH_KEY, authToken);
+      authStatus("登录成功");
+      if (pendingJoinCode) await joinOrg(pendingJoinCode);
+      else await refreshAuth();
+    } catch (e) {
+      authStatus(e.message);
+    }
+  }
+
+  async function joinOrg(code) {
+    const c = String(code || "").trim().toUpperCase();
+    if (!c) { authStatus("先填邀请码"); return; }
+    try {
+      const data = await authApi("/api/invites/" + encodeURIComponent(c) + "/join", {
+        method: "POST", body: "{}"
+      });
+      adoptServerOrg(data.orgId, data.snapshot);
+      pendingJoinCode = "";
+      authStatus("已加入组织");
+    } catch (e) {
+      authStatus(e.message);
+    }
+  }
+
+  function adoptServerOrg(orgId, snapshot) {
+    if (!snapshot) return;
+    state = snapshot;
+    selectedChannel = (state.channels.find((c) => c.name === "全员大厅") || state.channels[0] || {}).id || null;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    serverMode = true;
+    serverBase = authBase;
+    serverToken = authToken;
+    openServerSocket();
+    render();
+    closeAuthModal();
+  }
+
+  async function createOrg() {
+    const name = ($("auth-new-org").value || "").trim();
+    if (!name) { authStatus("先填组织名"); return; }
+    try {
+      const data = await authApi("/api/orgs", { method: "POST", body: JSON.stringify({ name }) });
+      adoptServerOrg(data.orgId, data.snapshot);
+    } catch (e) { authStatus(e.message); }
+  }
+
+  async function switchOrg(id) {
+    try {
+      const data = await authApi("/api/v1/orgs/" + encodeURIComponent(id) + "/snapshot");
+      adoptServerOrg(id, data.snapshot);
+    } catch (e) { authStatus(e.message); }
+  }
+
+  async function createOrgInvite() {
+    try {
+      const data = await authApi("/api/orgs/" + encodeURIComponent(org().id) + "/invites", {
+        method: "POST",
+        body: JSON.stringify({
+          role: $("auth-inv-role").value,
+          ttlHours: Number($("auth-inv-ttl").value),
+          maxUses: Number($("auth-inv-uses").value)
+        })
+      });
+      authStatus("邀请码：" + data.code + "   链接：" + data.link);
+      await refreshAuth();
+    } catch (e) { authStatus(e.message); }
+  }
+
+  async function revokeOrgInvite(id) {
+    try {
+      await authApi("/api/orgs/" + encodeURIComponent(org().id) + "/invites/" + encodeURIComponent(id), { method: "DELETE" });
+      await refreshAuth();
+    } catch (e) { authStatus(e.message); }
+  }
+
+  async function logoutAuth() {
+    try { await authApi("/api/auth/logout", { method: "POST" }); } catch (e) {}
+    authToken = "";
+    authUser = null;
+    sessionStorage.removeItem(AUTH_KEY);
+    serverMode = false;
+    serverSocket = null;
+    refreshAuth();
+  }
+
+  function openAuthModal() {
+    document.body.classList.add("auth-open");
+    refreshAuth();
+  }
+  function closeAuthModal() {
+    document.body.classList.remove("auth-open");
+  }
+
+  document.getElementById("org-account-btn").addEventListener("click", openAuthModal);
+  document.getElementById("auth-back").addEventListener("click", closeAuthModal);
+  document.getElementById("auth-body").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-auth]");
+    if (!b) return;
+    const act = b.dataset.auth;
+    if (act === "login") authLogin("login");
+    else if (act === "register") authLogin("register");
+    else if (act === "logout") logoutAuth();
+    else if (act === "create-org") createOrg();
+    else if (act === "join-org") joinOrg($("auth-join-code").value);
+    else if (act === "switch-org") switchOrg(b.dataset.id);
+    else if (act === "create-invite") createOrgInvite();
+    else if (act === "revoke") revokeOrgInvite(b.dataset.id);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Escape" && document.body.classList.contains("auth-open")) closeAuthModal();
+  });
+
+  if (pendingJoinCode) {
+    setTimeout(() => {
+      document.body.classList.add("org-mode");
+      document.getElementById("nav-org").classList.add("active");
+      openAuthModal();
+    }, 600);
+  }
 
   window.NEBULA_ORG = {
     setOrgMode,
