@@ -1,10 +1,11 @@
 # 架构文档
 
-当前处于 **Stage 1：统一数据模型与存储接口**。
+当前处于 **Stage 2：组织工作台**。
 
 - [统一数据模型](data-model.md)
 - [存储接口层](storage-interface.md)
 - [Stage 1 报告](stage-1-report.md)
+- [Stage 2 报告](stage-2-report.md)
 
 代码：
 

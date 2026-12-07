@@ -436,6 +436,112 @@
     #local-video { display: none !important; }
   }
 
+  /* ==================================================================
+     组织工作台（Stage 2）
+     ================================================================== */
+  body.group-mode #org-view, body.org-mode #group-view { display: none !important; }
+  body.org-mode #gl, body.org-mode #labels, body.org-mode #brand,
+  body.org-mode #search-wrap, body.org-mode #toolbar, body.org-mode #legend,
+  body.org-mode #hint, body.org-mode #panel { display: none !important; }
+
+  #org-view {
+    position: fixed; inset: 0; z-index: 30; display: none;
+    flex-direction: column; padding: 24px 24px 90px;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(38,70,120,.24), transparent 55%),
+      #04060d;
+  }
+  body.org-mode #org-view { display: flex; }
+
+  #org-head {
+    flex: none; display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 16px; padding: 4px 4px 18px;
+  }
+  #org-head h1 { margin: 4px 0 4px; font-size: 26px; font-weight: 300; letter-spacing: .1em; }
+  #org-meta { font-size: 10.5px; color: #7186a8; letter-spacing: .05em; }
+  #org-status {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: rgba(255,255,255,.03); font-size: 10px; color: #9db2d3;
+  }
+  #org-status .dot { width: 6px; height: 6px; border-radius: 50%; background: #9bffcb; box-shadow: 0 0 8px #9bffcb; }
+
+  #org-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px 1fr; gap: 16px; }
+  #org-side {
+    min-height: 0; display: flex; flex-direction: column; gap: 4px;
+    border-right: 1px solid rgba(150,180,255,.1); padding-right: 12px;
+  }
+  .org-tab {
+    text-align: left; border: 1px solid transparent; background: transparent;
+    color: #8298b8; border-radius: 8px; padding: 10px 12px; font: inherit;
+    font-size: 11.5px; cursor: pointer;
+  }
+  .org-tab:hover { background: rgba(255,255,255,.035); color: #cfe3ff; }
+  .org-tab.active { background: rgba(127,212,255,.1); border-color: rgba(127,212,255,.18); color: #e3f6ff; }
+
+  #org-main { min-height: 0; overflow-y: auto; padding: 0 6px 20px 0; }
+  .org-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  .org-card {
+    padding: 14px; border: 1px solid var(--line); border-radius: 10px;
+    background: rgba(255,255,255,.025);
+  }
+  .org-kicker { font-size: 8px; letter-spacing: .2em; color: #5e7396; }
+  .org-big { margin-top: 8px; font-size: 26px; font-weight: 300; color: #e7f3ff; }
+  .org-sub { margin-top: 4px; font-size: 10px; color: #6d81a3; }
+  .org-panel {
+    margin-bottom: 12px; padding: 14px; border: 1px solid var(--line);
+    border-radius: 10px; background: rgba(10,16,29,.66);
+  }
+  .org-panel h3 { margin: 0 0 10px; font-size: 12px; font-weight: 500; letter-spacing: .06em; color: #c8dcf6; }
+  .org-form-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .org-form-row input, .org-form-row select, .org-row input, .org-row select {
+    border: 1px solid var(--line); border-radius: 7px; background: rgba(255,255,255,.04);
+    color: var(--ink); padding: 7px 8px; font: inherit; font-size: 11px; outline: none;
+  }
+  .org-form-row input { min-width: 140px; flex: 1; }
+  .org-form-row select { max-width: 160px; }
+  .org-btn {
+    border: 1px solid var(--line); background: rgba(127,212,255,.08); color: #bfeaff;
+    border-radius: 7px; padding: 7px 10px; font: inherit; font-size: 10.5px; cursor: pointer;
+  }
+  .org-btn:hover { border-color: rgba(127,212,255,.45); }
+  .org-btn.danger { color: #ffb3b3; border-color: rgba(255,120,120,.28); background: rgba(255,80,80,.06); }
+  .org-row {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 0; border-top: 1px solid rgba(150,180,255,.08); font-size: 11.5px;
+  }
+  .org-row:first-of-type { border-top: 0; }
+  .org-row .grow { flex: 1; min-width: 140px; }
+  .org-row b { color: #d8e8ff; font-weight: 500; }
+  .org-muted { color: #6f84a6; font-size: 10px; }
+  .org-badge {
+    display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 9px;
+    border: 1px solid var(--line); color: #8fa6c8; margin-left: 5px;
+  }
+  .org-badge.owner { color: #ffd479; border-color: rgba(255,212,121,.25); }
+  .org-badge.admin { color: #7fd4ff; border-color: rgba(127,212,255,.25); }
+  .org-badge.free { color: #9bffcb; border-color: rgba(155,255,203,.22); }
+  .org-badge.off { color: #6f84a6; }
+  .org-progress { height: 5px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; margin: 8px 0; }
+  .org-progress span { display: block; height: 100%; background: linear-gradient(90deg, #7fd4ff, #9bffcb); }
+  .org-empty { padding: 18px 0; color: #607596; font-size: 11px; }
+  .org-lv-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  .org-lv-row input[type=number] { width: 90px; }
+  .org-lv-row input[type=text] { min-width: 130px; }
+  .org-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; color: #b6cae5; }
+  .org-toggle input { accent-color: #7fd4ff; width: 15px; height: 15px; }
+  .org-task { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin-top: 6px; font-size: 11px; }
+  .org-task .grow { flex: 1; min-width: 120px; }
+  .org-risk { color: #ffb08a; font-size: 9.5px; margin-left: 6px; }
+
+  @media (max-width: 900px) {
+    #org-body { grid-template-columns: 1fr; }
+    #org-side { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid rgba(150,180,255,.1); padding: 0 0 8px; }
+    .org-tab { white-space: nowrap; }
+    .org-grid { grid-template-columns: repeat(2, 1fr); }
+    #org-view { overflow-y: auto; }
+  }
+
   @media (max-width: 760px) {
     #brand h1 { font-size: 20px; }
     #search-wrap { width: 190px; }
@@ -586,9 +692,31 @@
   </div>
 </div>
 
+<div id="org-view">
+  <header id="org-head">
+    <div>
+      <div class="eyebrow">ORGANIZATION OS · STAGE 2</div>
+      <h1 id="org-name">组织工作台</h1>
+      <div id="org-meta"></div>
+    </div>
+    <div id="org-status"><span class="dot"></span><span id="org-status-text">本机存储 · 仅此浏览器</span></div>
+  </header>
+  <div id="org-body">
+    <aside id="org-side">
+      <button class="org-tab active" data-org-tab="overview">概览</button>
+      <button class="org-tab" data-org-tab="members">成员 / 部门</button>
+      <button class="org-tab" data-org-tab="levels">等级规则</button>
+      <button class="org-tab" data-org-tab="goals">目标 / 任务</button>
+    </aside>
+    <main id="org-main"></main>
+  </div>
+  <input type="file" id="org-import-file" accept=".json,application/json" hidden>
+</div>
+
 <div id="bottom-nav">
   <button id="nav-personal" class="active">个人大脑</button>
   <button id="nav-group">群像大脑</button>
+  <button id="nav-org">组织工作台</button>
 </div>
 
 <div id="group-lobby">
@@ -2798,6 +2926,8 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
   // ---------------- 视图切换 ----------------
   function setGroupMode(on) {
     if (on) {
+      document.body.classList.remove("org-mode");
+      $("nav-org").classList.remove("active");
       document.body.classList.add("group-mode");
       $("nav-group").classList.add("active");
       $("nav-personal").classList.remove("active");
@@ -3694,6 +3824,649 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
     exportSpiderJSON,
     exportSpiderMarkdown,
     exportSpiderPNG
+  };
+})();
+</script>
+<script>
+/* ======================================================================
+   组织工作台 · Stage 2
+   ----------------------------------------------------------------------
+   本阶段先用一个与 shared/model.mjs、shared/storage.mjs 同构的
+   轻量本地适配器，把成员/部门、等级、目标/任务跑通。
+   Stage 5 接后端时，替换这一层的 load/save 即可。
+   ====================================================================== */
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const KEY = "nebula.org.v1";
+
+  const uid = (prefix) =>
+    prefix + "_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const now = () => new Date().toISOString();
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+
+  function member(name, role, departmentIds = [], placeholder = false) {
+    return {
+      id: uid("mem"),
+      name,
+      role,
+      departmentIds,
+      isNonDepartment: departmentIds.length === 0,
+      avatarColor: role === "owner" ? "#ffd479" : role === "admin" ? "#7fd4ff" : "#9bffcb",
+      status: "active",
+      xp: 0,
+      level: 1,
+      isPlaceholder: placeholder,
+      joinedAt: now()
+    };
+  }
+
+  function seed() {
+    const orgId = uid("org");
+    const owner = member("社长", "owner");
+    const admin = member("管理员（待指定）", "admin", [], true);
+    const free = member("自由社员（示例）", "member", [], true);
+    const secretary = { id: uid("dep"), name: "秘书部", kind: "finance", description: "资金、赞助、报销对接", color: "#ffd479", archived: false };
+    const publicity = { id: uid("dep"), name: "宣传部", kind: "publicity", description: "内容、视觉、宣发", color: "#ff9ecb", archived: false };
+    const project = { id: uid("dep"), name: "项目/技术组", kind: "project", description: "项目、技术、产品", color: "#7fd4ff", archived: false };
+    const departments = [secretary, publicity, project];
+    const channels = [
+      { id: uid("ch"), name: "公告", type: "public", readOnly: true, visibility: "org" },
+      { id: uid("ch"), name: "全员大厅", type: "public", readOnly: false, visibility: "org" },
+      { id: uid("ch"), name: "秘书部", type: "department", departmentId: secretary.id, visibility: "department" },
+      { id: uid("ch"), name: "宣传部", type: "department", departmentId: publicity.id, visibility: "department" },
+      { id: uid("ch"), name: "项目/技术组", type: "department", departmentId: project.id, visibility: "department" },
+      { id: uid("ch"), name: "自由讨论", type: "public", readOnly: false, visibility: "org" }
+    ];
+    const levelConfig = {
+      orgId,
+      enabled: false,
+      levels: [
+        { id: "lv1", title: "新成员", minXp: 0 },
+        { id: "lv2", title: "参与者", minXp: 100 },
+        { id: "lv3", title: "骨干", minXp: 300 },
+        { id: "lv4", title: "核心", minXp: 600 },
+        { id: "lv5", title: "创始人", minXp: 1000 }
+      ],
+      rules: [
+        { action: "task_done", points: 20, dailyCap: 60, requiresApproval: false },
+        { action: "file_upload", points: 10, dailyCap: 30, requiresApproval: false },
+        { action: "brainstorm", points: 15, dailyCap: 30, requiresApproval: false },
+        { action: "finance_task", points: 25, dailyCap: 50, requiresApproval: true },
+        { action: "manual", points: 0, dailyCap: null, requiresApproval: true }
+      ],
+      updatedAt: now()
+    };
+    return {
+      schemaVersion: 1,
+      updatedAt: now(),
+      orgs: [{
+        id: orgId,
+        name: "未命名社团",
+        slug: "",
+        ownerId: owner.id,
+        template: "club-default",
+        settings: { levelsEnabled: false, timezone: "Asia/Shanghai", allowGuest: false },
+        createdAt: now(),
+        updatedAt: now()
+      }],
+      members: [owner, admin, free],
+      departments,
+      channels,
+      messages: [],
+      files: [],
+      goals: [],
+      tasks: [],
+      levelConfigs: [levelConfig],
+      invites: [],
+      audit: []
+    };
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (data && Array.isArray(data.orgs) && data.orgs.length) return data;
+      }
+    } catch (e) {}
+    const s = seed();
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+    return s;
+  }
+
+  let state = load();
+  let tab = "overview";
+  const currentUser = () => state.members.find((m) => m.id === state.orgs[0].ownerId) || state.members[0];
+
+  function save() {
+    state.updatedAt = now();
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function org() { return state.orgs[0]; }
+  function levels() { return state.levelConfigs[0]; }
+  function deptName(id) {
+    const d = state.departments.find((x) => x.id === id);
+    return d ? d.name : "非部门";
+  }
+
+  function levelForXp(xp) {
+    const list = [...(levels()?.levels || [])].sort((a, b) => a.minXp - b.minXp);
+    let lv = 1;
+    list.forEach((l, i) => { if (xp >= l.minXp) lv = i + 1; });
+    return lv;
+  }
+
+  function progress(goal) {
+    const list = state.tasks.filter((t) => t.goalId === goal.id);
+    const done = list.filter((t) => t.status === "done").length;
+    const percent = list.length ? Math.round(done / list.length * 100) : 0;
+    const risk = goal.dueAt && Date.now() > new Date(goal.dueAt).getTime() && percent < 100;
+    return { list, done, total: list.length, percent, risk };
+  }
+
+  // ---------------- render ----------------
+  function render() {
+    const o = org();
+    const cfg = levels();
+    $("org-name").textContent = o.name || "组织工作台";
+    $("org-meta").textContent =
+      `${state.members.length} 成员 · ${state.departments.length} 部门 · 当前身份：社长`;
+    $("org-status-text").textContent = "本机存储 · 仅此浏览器";
+
+    document.querySelectorAll("[data-org-tab]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.orgTab === tab);
+    });
+
+    if (tab === "overview") $("org-main").innerHTML = viewOverview();
+    else if (tab === "members") $("org-main").innerHTML = viewMembers();
+    else if (tab === "levels") $("org-main").innerHTML = viewLevels();
+    else $("org-main").innerHTML = viewGoals();
+  }
+
+  function viewOverview() {
+    const goals = state.goals;
+    const tasks = state.tasks;
+    const done = tasks.filter((t) => t.status === "done").length;
+    const cfg = levels();
+    return `
+      <div class="org-grid">
+        <div class="org-card"><div class="org-kicker">MEMBERS</div><div class="org-big">${state.members.length}</div><div class="org-sub">成员</div></div>
+        <div class="org-card"><div class="org-kicker">DEPARTMENTS</div><div class="org-big">${state.departments.length}</div><div class="org-sub">部门</div></div>
+        <div class="org-card"><div class="org-kicker">GOALS</div><div class="org-big">${goals.length}</div><div class="org-sub">目标</div></div>
+        <div class="org-card"><div class="org-kicker">TASKS</div><div class="org-big">${done}/${tasks.length}</div><div class="org-sub">已完成</div></div>
+      </div>
+
+      <div class="org-panel">
+        <h3>组织设置</h3>
+        <div class="org-form-row">
+          <input id="org-name-input" maxlength="30" value="${esc(org().name)}" placeholder="组织名称">
+          <button class="org-btn" data-act="rename-org">保存名称</button>
+        </div>
+        <p class="org-muted">当前为单组织演示；多组织/交接在 Stage 5 接后端后开放。</p>
+      </div>
+
+      <div class="org-panel">
+        <h3>存储与备份</h3>
+        <p class="org-muted">当前使用本机快照：换浏览器或清缓存会丢失。重要数据请导出 JSON。</p>
+        <div class="org-form-row">
+          <button class="org-btn" data-act="export">导出组织快照</button>
+          <button class="org-btn" data-act="import">导入组织快照</button>
+          <button class="org-btn danger" data-act="reset">重置示例组织</button>
+        </div>
+      </div>
+
+      <div class="org-panel">
+        <h3>默认模板</h3>
+        <div class="org-row"><span class="grow">部门</span><span class="org-muted">${state.departments.map((d) => esc(d.name)).join(" · ")}</span></div>
+        <div class="org-row"><span class="grow">等级系统</span><span class="org-badge ${cfg.enabled ? "" : "off"}">${cfg.enabled ? "已开启" : "已关闭"}</span></div>
+        <div class="org-row"><span class="grow">频道</span><span class="org-muted">${state.channels.length} 个（Stage 3 接入聊天）</span></div>
+      </div>
+
+      <div class="org-panel">
+        <h3>最近目标</h3>
+        ${goals.length ? goals.slice(-3).map((g) => {
+          const p = progress(g);
+          return `<div class="org-row"><span class="grow"><b>${esc(g.title)}</b></span><span class="org-muted">${p.percent}%</span></div>`;
+        }).join("") : `<div class="org-empty">还没有目标。去“目标 / 任务”新建一个。</div>`}
+      </div>
+    `;
+  }
+
+  function viewMembers() {
+    const deptOptions = state.departments
+      .filter((d) => !d.archived)
+      .map((d) => `<option value="${d.id}">${esc(d.name)}</option>`)
+      .join("");
+
+    return `
+      <div class="org-panel">
+        <h3>添加成员</h3>
+        <div class="org-form-row">
+          <input id="nm-name" maxlength="20" placeholder="成员名字">
+          <select id="nm-role">
+            <option value="admin">管理员</option>
+            <option value="member" selected>普通成员</option>
+          </select>
+          <select id="nm-dept">
+            <option value="">非部门 / 自由社员</option>
+            ${deptOptions}
+          </select>
+          <button class="org-btn" data-act="add-member">添加</button>
+        </div>
+        <p class="org-muted">非部门成员不归属任何部门，可参加公开频道与项目。</p>
+      </div>
+
+      <div class="org-panel">
+        <h3>部门</h3>
+        <div class="org-form-row">
+          <input id="nd-name" maxlength="20" placeholder="新部门名称">
+          <button class="org-btn" data-act="add-dept">添加部门</button>
+        </div>
+        ${state.departments.filter((d) => !d.archived).map((d) => {
+          const count = state.members.filter((m) => m.departmentIds.includes(d.id)).length;
+          return `<div class="org-row">
+            <span class="grow"><b>${esc(d.name)}</b><span class="org-muted"> ${esc(d.description || "")}</span></span>
+            <span class="org-badge">${count} 人</span>
+            <button class="org-btn" data-act="rename-dept" data-id="${d.id}">改名</button>
+            <button class="org-btn danger" data-act="del-dept" data-id="${d.id}">删除</button>
+          </div>`;
+        }).join("")}
+      </div>
+
+      <div class="org-panel">
+        <h3>成员</h3>
+        ${state.members.map((m) => {
+          const isOwner = m.role === "owner";
+          const dept = m.isNonDepartment ? "非部门 / 自由社员" : deptName(m.departmentIds[0]);
+          return `<div class="org-row">
+            <span class="grow"><b>${esc(m.name)}</b>
+              <span class="org-badge ${m.role}">${isOwner ? "社长" : m.role === "admin" ? "管理员" : "成员"}</span>
+              ${m.isPlaceholder ? `<span class="org-badge off">占位</span>` : ""}
+              <span class="org-muted"> ${esc(dept)}</span>
+            </span>
+            ${isOwner ? "" : `<select data-act="member-role" data-id="${m.id}">
+              <option value="admin" ${m.role === "admin" ? "selected" : ""}>管理员</option>
+              <option value="member" ${m.role === "member" ? "selected" : ""}>普通成员</option>
+            </select>
+            <select data-act="member-dept" data-id="${m.id}">
+              <option value="">非部门</option>
+              ${state.departments.filter((d) => !d.archived).map((d) => `<option value="${d.id}" ${m.departmentIds.includes(d.id) ? "selected" : ""}>${esc(d.name)}</option>`).join("")}
+            </select>
+            <button class="org-btn danger" data-act="del-member" data-id="${m.id}">删除</button>`}
+            ${levels().enabled ? `<button class="org-btn" data-act="award" data-id="${m.id}">+分</button>` : ""}
+          </div>`;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  function viewLevels() {
+    const cfg = levels();
+    const actionName = {
+      task_done: "完成任务",
+      file_upload: "上传文件",
+      brainstorm: "参与脑暴",
+      finance_task: "资金/宣传任务",
+      manual: "手动加分"
+    };
+    return `
+      <div class="org-panel">
+        <h3>等级开关</h3>
+        <label class="org-toggle"><input type="checkbox" data-act="levels-toggle" ${cfg.enabled ? "checked" : ""}> 开启等级系统</label>
+        <p class="org-muted">关闭时隐藏徽章、经验条和升级提示；数据仍保留。</p>
+      </div>
+
+      <div class="org-panel">
+        <h3>等级分布（社长 / 管理员可改）</h3>
+        ${cfg.levels.map((l, i) => `<div class="org-row org-lv-row">
+          <span class="org-muted">Lv.${i + 1}</span>
+          <input type="text" data-lv-title="${i}" value="${esc(l.title)}" maxlength="12">
+          <span class="org-muted">min XP</span>
+          <input type="number" data-lv-min="${i}" value="${l.minXp}" min="0">
+        </div>`).join("")}
+        <div class="org-form-row" style="margin-top:10px">
+          <button class="org-btn" data-act="add-level">＋ 等级</button>
+          <button class="org-btn" data-act="save-levels">保存等级配置</button>
+        </div>
+      </div>
+
+      <div class="org-panel">
+        <h3>加分规则</h3>
+        ${cfg.rules.map((r) => `<div class="org-row org-lv-row">
+          <span class="grow">${actionName[r.action] || r.action}${r.requiresApproval ? `<span class="org-badge off">需审核</span>` : ""}</span>
+          <span class="org-muted">分值</span>
+          <input type="number" data-rule-points="${r.action}" value="${r.points}" min="0">
+          <span class="org-muted">每日上限</span>
+          <input type="number" data-rule-cap="${r.action}" value="${r.dailyCap == null ? "" : r.dailyCap}" min="0" placeholder="不限">
+        </div>`).join("")}
+        <p class="org-muted">每日上限为空表示不限；手动加分建议只由管理员操作。</p>
+      </div>
+    `;
+  }
+
+  function viewGoals() {
+    return `
+      <div class="org-panel">
+        <h3>新建目标</h3>
+        <div class="org-form-row">
+          <input id="goal-title" maxlength="40" placeholder="目标名称，例如：迎新项目">
+          <input type="date" id="goal-due">
+          <button class="org-btn" data-act="add-goal">新建目标</button>
+        </div>
+        <p class="org-muted">目标进度 = 任务完成率；过期未完成会标记风险。</p>
+      </div>
+
+      ${state.goals.length ? state.goals.map((g) => {
+        const p = progress(g);
+        return `<div class="org-panel">
+          <div class="org-row">
+            <span class="grow"><b>${esc(g.title)}</b>
+              <span class="org-muted">负责人：${esc((state.members.find((m) => m.id === g.ownerId) || {}).name || "—")}</span>
+              ${g.dueAt ? `<span class="org-muted"> · 截止 ${new Date(g.dueAt).toLocaleDateString("zh-CN")}</span>` : ""}
+              ${p.risk ? `<span class="org-risk">延期风险</span>` : ""}
+            </span>
+            <span class="org-badge">${p.percent}%</span>
+            <button class="org-btn danger" data-act="del-goal" data-id="${g.id}">删除</button>
+          </div>
+          <div class="org-progress"><span style="width:${p.percent}%"></span></div>
+          ${p.list.map((t) => `<div class="org-task">
+            <span class="grow">${esc(t.title)}</span>
+            <select data-act="task-status" data-id="${t.id}">
+              <option value="todo" ${t.status === "todo" ? "selected" : ""}>待开始</option>
+              <option value="doing" ${t.status === "doing" ? "selected" : ""}>进行中</option>
+              <option value="review" ${t.status === "review" ? "selected" : ""}>待审核</option>
+              <option value="done" ${t.status === "done" ? "selected" : ""}>已完成</option>
+            </select>
+            <button class="org-btn danger" data-act="del-task" data-id="${t.id}">删</button>
+          </div>`).join("")}
+          <div class="org-form-row" style="margin-top:8px">
+            <button class="org-btn" data-act="add-task" data-goal="${g.id}">＋ 任务</button>
+          </div>
+        </div>`;
+      }).join("") : `<div class="org-panel"><div class="org-empty">还没有目标。先建一个“迎新项目”试试。</div></div>`}
+    `;
+  }
+
+  // ---------------- actions ----------------
+  function addMember() {
+    const name = ($("nm-name")?.value || "").trim();
+    if (!name) { alert("先填名字"); return; }
+    const role = $("nm-role")?.value || "member";
+    const dept = $("nm-dept")?.value || "";
+    const m = member(name, role, dept ? [dept] : []);
+    state.members.push(m);
+    save(); render();
+  }
+
+  function addDept() {
+    const name = ($("nd-name")?.value || "").trim();
+    if (!name) { alert("先填部门名"); return; }
+    state.departments.push({
+      id: uid("dep"), name, kind: "general", description: "",
+      color: "#7fd4ff", archived: false
+    });
+    save(); render();
+  }
+
+  function addGoal() {
+    const title = ($("goal-title")?.value || "").trim();
+    if (!title) { alert("先填目标名"); return; }
+    const due = $("goal-due")?.value || "";
+    state.goals.push({
+      id: uid("goal"), title, description: "",
+      ownerId: currentUser().id,
+      departmentIds: [], memberIds: [],
+      startAt: now(),
+      dueAt: due ? new Date(due + "T23:59:59").toISOString() : null,
+      milestones: [], status: "active",
+      createdAt: now(), updatedAt: now()
+    });
+    save(); render();
+  }
+
+  function addTask(goalId) {
+    const title = (prompt("任务标题") || "").trim();
+    if (!title) return;
+    state.tasks.push({
+      id: uid("task"), goalId, title, description: "",
+      assigneeIds: [currentUser().id], priority: "normal",
+      dueAt: null, status: "todo",
+      attachments: [], nebulaRef: null,
+      createdBy: currentUser().id,
+      createdAt: now(), updatedAt: now(), completedAt: null
+    });
+    save(); render();
+  }
+
+  function saveLevelsFromDom() {
+    const cfg = levels();
+    cfg.levels.forEach((l, i) => {
+      const title = document.querySelector(`[data-lv-title="${i}"]`);
+      const min = document.querySelector(`[data-lv-min="${i}"]`);
+      if (title) l.title = title.value.trim() || l.title;
+      if (min) l.minXp = Math.max(0, Number(min.value) || 0);
+    });
+    cfg.rules.forEach((r) => {
+      const p = document.querySelector(`[data-rule-points="${r.action}"]`);
+      const c = document.querySelector(`[data-rule-cap="${r.action}"]`);
+      if (p) r.points = Math.max(0, Number(p.value) || 0);
+      if (c) r.dailyCap = c.value === "" ? null : Math.max(0, Number(c.value) || 0);
+    });
+    cfg.updatedAt = now();
+    save(); render();
+  }
+
+  function download(filename, text) {
+    const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function addDemoData() {
+    if (state.goals.length) return;
+    const goal = {
+      id: uid("goal"), title: "迎新项目", description: "秋季招新与第一次见面会",
+      ownerId: currentUser().id, departmentIds: [], memberIds: [],
+      startAt: now(), dueAt: new Date(Date.now() + 7 * 86400000).toISOString(),
+      milestones: [], status: "active", createdAt: now(), updatedAt: now()
+    };
+    state.goals.push(goal);
+    ["确定场地", "设计海报", "招募宣讲"].forEach((title, i) => {
+      state.tasks.push({
+        id: uid("task"), goalId: goal.id, title, description: "",
+        assigneeIds: [currentUser().id], priority: i === 0 ? "high" : "normal",
+        dueAt: null, status: i === 2 ? "done" : "todo",
+        attachments: [], nebulaRef: null,
+        createdBy: currentUser().id,
+        createdAt: now(), updatedAt: now(),
+        completedAt: i === 2 ? now() : null
+      });
+    });
+    save(); render();
+  }
+
+  // ---------------- events ----------------
+  function setOrgMode(on) {
+    if (on) {
+      if (document.body.classList.contains("group-mode") && window.NEBULA_GROUP) {
+        try { window.NEBULA_GROUP.setGroupMode(false); } catch (e) {}
+      }
+      document.body.classList.remove("group-mode");
+      document.body.classList.add("org-mode");
+      $("nav-org").classList.add("active");
+      $("nav-personal").classList.remove("active");
+      $("nav-group").classList.remove("active");
+      render();
+    } else {
+      document.body.classList.remove("org-mode");
+      $("nav-org").classList.remove("active");
+      $("nav-personal").classList.add("active");
+    }
+  }
+
+  document.getElementById("nav-org").addEventListener("click", () => setOrgMode(true));
+  document.getElementById("nav-personal").addEventListener("click", () => {
+    document.body.classList.remove("org-mode");
+    $("nav-org").classList.remove("active");
+    $("nav-personal").classList.add("active");
+  });
+  document.getElementById("nav-group").addEventListener("click", () => {
+    document.body.classList.remove("org-mode");
+    $("nav-org").classList.remove("active");
+  });
+
+  document.querySelectorAll("[data-org-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      tab = btn.dataset.orgTab;
+      render();
+    });
+  });
+
+  document.getElementById("org-main").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    const act = btn.dataset.act;
+    const id = btn.dataset.id;
+    if (act === "add-member") addMember();
+    else if (act === "add-dept") addDept();
+    else if (act === "add-goal") addGoal();
+    else if (act === "add-task") addTask(btn.dataset.goal);
+    else if (act === "rename-org") {
+      const name = ($("org-name-input")?.value || "").trim();
+      if (name) { org().name = name; save(); render(); }
+    } else if (act === "rename-dept") {
+      const d = state.departments.find((x) => x.id === id);
+      if (!d) return;
+      const name = (prompt("部门名称", d.name) || "").trim();
+      if (name) { d.name = name; save(); render(); }
+    } else if (act === "del-member") {
+      const m = state.members.find((x) => x.id === id);
+      if (!m || m.role === "owner") return;
+      if (confirm(`删除成员 ${m.name}？`)) {
+        state.members = state.members.filter((x) => x.id !== id);
+        state.tasks.forEach((t) => { t.assigneeIds = t.assigneeIds.filter((x) => x !== id); });
+        save(); render();
+      }
+    } else if (act === "del-dept") {
+      if (confirm("删除这个部门？成员会变成非部门成员。")) {
+        state.departments = state.departments.filter((d) => d.id !== id);
+        state.members.forEach((m) => { m.departmentIds = m.departmentIds.filter((x) => x !== id); m.isNonDepartment = m.departmentIds.length === 0; });
+        save(); render();
+      }
+    } else if (act === "del-goal") {
+      if (confirm("删除目标和它的任务？")) {
+        state.goals = state.goals.filter((g) => g.id !== id);
+        state.tasks = state.tasks.filter((t) => t.goalId !== id);
+        save(); render();
+      }
+    } else if (act === "del-task") {
+      state.tasks = state.tasks.filter((t) => t.id !== id);
+      save(); render();
+    } else if (act === "award") {
+      if (!levels().enabled) { alert("等级系统未开启"); return; }
+      const m = state.members.find((x) => x.id === id);
+      const v = Number(prompt(`给 ${m.name} 加多少经验？`, "10"));
+      if (!Number.isFinite(v) || v === 0) return;
+      m.xp = Math.max(0, (m.xp || 0) + v);
+      m.level = levelForXp(m.xp);
+      save(); render();
+    } else if (act === "add-level") {
+      const cfg = levels();
+      const last = cfg.levels[cfg.levels.length - 1];
+      cfg.levels.push({ id: uid("lv"), title: "新等级", minXp: (last?.minXp || 0) + 100 });
+      save(); render();
+    } else if (act === "save-levels") {
+      saveLevelsFromDom();
+    } else if (act === "export") {
+      download("nebula-org.json", JSON.stringify(state, null, 2));
+    } else if (act === "import") {
+      $("org-import-file").click();
+    } else if (act === "reset") {
+      if (confirm("重置为默认示例组织？当前本机数据会被覆盖。")) {
+        state = seed(); save(); render();
+      }
+    }
+  });
+
+  document.getElementById("org-main").addEventListener("change", (e) => {
+    const el = e.target.closest("[data-act]");
+    if (!el) return;
+    const act = el.dataset.act;
+    if (act === "levels-toggle") {
+      levels().enabled = el.checked;
+      save(); render();
+    } else if (act === "member-role") {
+      const m = state.members.find((x) => x.id === el.dataset.id);
+      if (m && m.role !== "owner") { m.role = el.value; save(); render(); }
+    } else if (act === "member-dept") {
+      const m = state.members.find((x) => x.id === el.dataset.id);
+      if (m) {
+        m.departmentIds = el.value ? [el.value] : [];
+        m.isNonDepartment = m.departmentIds.length === 0;
+        save(); render();
+      }
+    } else if (act === "task-status") {
+      const t = state.tasks.find((x) => x.id === el.dataset.id);
+      if (t) {
+        const wasDone = t.status === "done";
+        t.status = el.value;
+        t.completedAt = t.status === "done" ? now() : null;
+        if (!wasDone && t.status === "done" && levels().enabled) {
+          const rule = (levels().rules || []).find((r) => r.action === "task_done");
+          const m = state.members.find((x) => x.id === (t.assigneeIds[0] || ""));
+          if (m && rule) {
+            m.xp = Math.max(0, (m.xp || 0) + Number(rule.points || 0));
+            m.level = levelForXp(m.xp);
+          }
+        }
+        save(); render();
+      }
+    }
+  });
+
+  document.getElementById("org-import-file").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const data = JSON.parse(r.result);
+        if (!data || !Array.isArray(data.orgs) || !data.orgs.length) throw new Error("格式不对");
+        state = data;
+        save();
+        tab = "overview";
+        render();
+        alert("组织快照已导入");
+      } catch (err) {
+        alert("导入失败：不是有效的组织快照");
+      }
+    };
+    r.readAsText(f, "utf-8");
+    e.target.value = "";
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Escape" && document.body.classList.contains("org-mode")) {
+      document.body.classList.remove("org-mode");
+      $("nav-org").classList.remove("active");
+      $("nav-personal").classList.add("active");
+    }
+  });
+
+  window.NEBULA_ORG = {
+    setOrgMode,
+    render,
+    addDemoData,
+    getState: () => state
   };
 })();
 </script>
