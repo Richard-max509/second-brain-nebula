@@ -1,5 +1,6 @@
-# 第二大脑 · 星云图（Nebula）
+# 第二大脑星云（预览版）
 
+> 版本：`0.2.0-preview`  
 > 用 C 语言把 Markdown 笔记变成星云；中间是白色“大脑”，周围是**彩色副星团**（基础 20 个，可继续无限添加）。
 >
 > 快速上手、目录、边界：[基础说明](docs/基础说明.md)  
@@ -129,7 +130,7 @@
 | 字幕 | 浏览器 Web Speech API（Chrome/Edge） |
 | 实时翻译 | 按钮已保留；需接入 DeepL/OpenAI 等 API |
 
-真实多人（20–50 人）音视频需要 **WebRTC + SFU（LiveKit/mediasoup）+ TURN + 服务器**，不是单文件 HTML 能完成的。答辩时可以把这个表当成“已完成 / 下一步”来讲。
+真实多人（20–50 人）音视频需要 **WebRTC + SFU（LiveKit/mediasoup）+ TURN + 服务器**，不是单文件 HTML 能完成的。上线前可以把这张表当成“已完成 / 下一步”。
 
 ### 怎么演示多标签页同步
 
@@ -318,21 +319,6 @@ server/data/nebula.db
 明细：[Phase 6A Slice 1](docs/architecture/phase-6a-slice-1.md) · [Slice 2](docs/architecture/phase-6a-slice-2.md) · [Slice 3](docs/architecture/phase-6a-slice-3.md)
 
 ![大脑面板](docs/preview-brain.png)
-
----
-
-## 分工：C 讲清楚，AI 负责其余
-
-这个项目的定位是“**C 做引擎，AI 做表现层**”。
-
-| 部分 | 谁做 | 你要能讲到什么程度 |
-|---|---|---|
-| `src/`：读数据、建图、PageRank、聚类、3D 布局、导出 | 你（AI 辅助，逐行审查） | 每个函数都能解释 |
-| `tools/extract_notes.py`：Markdown → notes.txt | AI | 知道输入输出、怎么跑 |
-| `viewer/template.html`：WebGL 星云、加星、导入导出 | AI | 知道接口、怎么验收、怎么演示 |
-| README / 测试 / 演示脚本 | 一起 | 能讲设计取舍 |
-
-C 部分只用了基础语法：结构体、数组、函数、循环、`fgets` / `sscanf` / `fprintf`、`math.h`。没有链表、哈希表、多线程、网络编程。
 
 ---
 
@@ -528,7 +514,7 @@ LINK 3 1
 2. B 导入 A 的文件，看到 A 的星，继续加；
 3. B 导出，A 再导入合并。
 
-演示时两个窗口就能完成。优点是：不需要服务器、端口、账号，答辩现场最稳。
+演示时两个窗口就能完成。优点是：不需要服务器、端口、账号，现场最稳。
 
 ### 演示文稿
 
@@ -570,7 +556,7 @@ nebula/
 ├── demo-vault/           185 篇演示笔记
 ├── demo.notes.txt        生成好的数据，C 可直接构建
 ├── dist/nebula.html      生成好的星云图
-├── docs/                 预览图 + 答辩文档 + 架构设计
+├── docs/                 预览图 + 系统文档 + 架构设计
 ├── build.ps1 / Makefile / CMakeLists.txt
 ├── 启动星云.bat          Windows 一键启动
 └── README.md
@@ -589,12 +575,6 @@ nebula/
 - 模板路径默认 `viewer/template.html`，请在项目根目录运行，或用 `-t` 指定。
 
 ---
-
-## 答辩
-
-- C 代码逐函数讲解：[docs/c-code-guide.md](docs/c-code-guide.md)
-- 面试 30 秒 / 3 分钟脚本与问答：[docs/interview-notes.md](docs/interview-notes.md)
-- AI 使用说明与验收清单：[docs/ai-workflow.md](docs/ai-workflow.md)
 
 ## License
 
