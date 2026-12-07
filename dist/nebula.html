@@ -228,6 +228,30 @@
     border-radius: 7px; color: var(--ink); font-size: 12.5px; font-family: inherit;
   }
 
+  #invite-back { position: fixed; inset: 0; z-index: 44; display: none; background: rgba(2,4,10,.68); backdrop-filter: blur(4px); }
+  body.invite-open #invite-back { display: block; }
+  #invite-modal {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    z-index: 45; display: none; width: 640px; max-width: calc(100vw - 36px);
+    max-height: calc(100vh - 60px); overflow: auto; padding: 22px;
+    border: 1px solid var(--line); border-radius: 14px;
+    background: linear-gradient(180deg, rgba(14,21,38,.99), rgba(7,11,21,.99));
+    box-shadow: 0 30px 100px rgba(0,0,0,.6);
+  }
+  body.invite-open #invite-modal { display: block; }
+  #invite-modal h3 { margin: 0 0 6px; font-size: 16px; font-weight: 500; }
+  #invite-modal .invite-opts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #invite-modal select {
+    border: 1px solid var(--line); border-radius: 7px; background: rgba(255,255,255,.04);
+    color: var(--ink); padding: 7px 8px; font: inherit; font-size: 11px;
+  }
+  #invite-code {
+    width: 100%; height: 128px; margin-top: 10px; padding: 10px; resize: vertical;
+    border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.035);
+    color: #cfe0f6; font-family: Consolas, monospace; font-size: 10.5px; line-height: 1.6; outline: none;
+  }
+  #invite-modal .modal-row { display: flex; justify-content: flex-end; gap: 7px; margin-top: 10px; flex-wrap: wrap; }
+
   /* ==================================================================
      群像大脑（本地演示版）
      ================================================================== */
@@ -650,6 +674,7 @@
 
 <div id="toolbar" class="hud">
   <button class="tool" id="btn-ai-export" title="把整个星云整理成一份可喂给 AI 的 Markdown">星云导出</button>
+  <button class="tool" id="btn-invite" title="生成或导入局部星云邀请码">邀请码</button>
   <button class="tool" id="btn-add">＋ 加星</button>
   <button class="tool" id="btn-export">导出</button>
   <button class="tool" id="btn-import">导入星图</button>
@@ -708,6 +733,33 @@
     <button class="tool" id="file-cancel">取消</button>
   </div>
   <p class="modal-sub" id="file-status" style="margin:10px 0 0; min-height:0;"></p>
+</div>
+
+<div id="invite-back"></div>
+<div id="invite-modal">
+  <h3>局部星云邀请</h3>
+  <p class="modal-sub">只包含选中的副星团/子星云；不会包含大脑或其他副星团。</p>
+  <div id="invite-gen" class="invite-opts" style="display:none">
+    <select id="invite-perm">
+      <option value="read">只读查看</option>
+      <option value="merge">允许合并新增</option>
+    </select>
+    <select id="invite-ttl">
+      <option value="1">1 天有效</option>
+      <option value="7" selected>7 天有效</option>
+      <option value="30">30 天有效</option>
+      <option value="0">长期有效</option>
+    </select>
+    <button class="tool primary" id="invite-create">生成邀请码</button>
+  </div>
+  <textarea id="invite-code" placeholder="生成后复制给别人；也可以在这里粘贴别人的邀请码"></textarea>
+  <div class="modal-row">
+    <button class="tool" id="invite-copy">复制</button>
+    <button class="tool" id="invite-import">导入</button>
+    <button class="tool" id="invite-revoke">撤销此码</button>
+    <button class="tool" id="invite-close">关闭</button>
+  </div>
+  <p class="modal-sub" id="invite-status" style="margin:10px 0 0; min-height:0;"></p>
 </div>
 
 <div id="group-view">
@@ -865,6 +917,7 @@
   <button class="tool" id="p-add-child" style="width:100%; margin: 2px 0 6px;">＋ 从这颗星延伸</button>
   <button class="tool" id="p-rename" style="width:100%; margin: 0 0 6px; display:none;">重命名副星团</button>
   <button class="tool" id="p-import-sub" style="width:100%; margin: 0 0 6px; display:none;">导入内容到这个副星团</button>
+  <button class="tool" id="p-invite" style="width:100%; margin: 0 0 6px; display:none;">生成局部邀请码</button>
   <div class="section">相连的星</div>
   <div id="p-neighbors"></div>
 </div>
@@ -1892,6 +1945,10 @@ canvas.addEventListener("wheel", (ev) => {
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
 window.addEventListener("keydown", (ev) => {
+  if (document.body.classList.contains("invite-open")) {
+    if (ev.code === "Escape") closeInviteModal();
+    return;
+  }
   if (document.body.classList.contains("ai-open")) {
     if (ev.code === "Escape") closeAIModal();
     return;
@@ -2079,6 +2136,7 @@ function selectNode(id, focus) {
   addChild.textContent = isBrain ? "＋ 添加副星团" : isSub ? "＋ 添加星星" : "＋ 从这颗星延伸";
   document.getElementById("p-rename").style.display = isSub ? "block" : "none";
   document.getElementById("p-import-sub").style.display = isSub ? "block" : "none";
+  document.getElementById("p-invite").style.display = isSub ? "block" : "none";
 
   const nbEl = document.getElementById("p-neighbors");
   nbEl.innerHTML = "";
@@ -2667,6 +2725,28 @@ document.getElementById("btn-add").addEventListener("click", openAddModal);
 document.getElementById("p-add-child").addEventListener("click", onAddChild);
 document.getElementById("p-rename").addEventListener("click", renameSelectedSub);
 document.getElementById("p-import-sub").addEventListener("click", importIntoSub);
+document.getElementById("p-invite").addEventListener("click", () => {
+  const n = nodes[state.selected];
+  if (n && n.kind === "sub") openInviteModal(n.i);
+  else alert("先选中一个副星团");
+});
+document.getElementById("btn-invite").addEventListener("click", () => openInviteModal(null));
+document.getElementById("invite-create").addEventListener("click", createInviteCode);
+document.getElementById("invite-import").addEventListener("click", importInviteCode);
+document.getElementById("invite-revoke").addEventListener("click", revokeInviteCode);
+document.getElementById("invite-close").addEventListener("click", closeInviteModal);
+document.getElementById("invite-back").addEventListener("click", closeInviteModal);
+document.getElementById("invite-copy").addEventListener("click", () => {
+  const ta = document.getElementById("invite-code");
+  if (!ta.value) {
+    document.getElementById("invite-status").textContent = "先粘贴或生成邀请码";
+    return;
+  }
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  document.getElementById("invite-status").textContent = ok ? "已复制" : "复制失败，请手动全选复制";
+});
 document.getElementById("add-cancel").addEventListener("click", closeAddModal);
 document.getElementById("modal-back").addEventListener("click", closeAddModal);
 document.getElementById("add-ok").addEventListener("click", addStar);
@@ -2951,8 +3031,235 @@ loadingEl.classList.add("gone");
 setTimeout(() => loadingEl.remove(), 1000);
 requestAnimationFrame((t) => { last = t; frame(t); });
 
+/* ======================================================================
+   局部星云邀请码（Stage 4）
+   - 只编码所选副星团 + 它的笔记，不包含大脑/其他副星团
+   - NEB1.<base64url(JSON)>
+   - 本地撤销登记；跨设备撤销需要服务端
+   ====================================================================== */
+let inviteRootId = null;
+
+function inviteB64Encode(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function inviteB64Decode(text) {
+  const s = String(text).replace(/-/g, "+").replace(/_/g, "/");
+  const pad = s.length % 4 ? "=".repeat(4 - (s.length % 4)) : "";
+  const bin = atob(s + pad);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function collectInviteGraph(rootId) {
+  const root = nodes.find(n => n.i === rootId && n.kind === "sub");
+  if (!root) return null;
+  const keep = new Set([root.i]);
+  for (const n of nodes) {
+    if (!n.kind && n.sub === rootId) keep.add(n.i);
+  }
+  const picked = nodes.filter(n => keep.has(n.i));
+  const pickedEdges = edges.filter(([a, b]) => keep.has(a) && keep.has(b));
+  return {
+    root: root.i,
+    nodes: JSON.parse(JSON.stringify(picked)),
+    edges: JSON.parse(JSON.stringify(pickedEdges))
+  };
+}
+
+function inviteRegistry() {
+  try { return JSON.parse(localStorage.getItem("nebula.invites.v1") || "{}"); }
+  catch (e) { return {}; }
+}
+
+function saveInviteRegistry(reg) {
+  try { localStorage.setItem("nebula.invites.v1", JSON.stringify(reg)); } catch (e) {}
+}
+
+function makeInviteCode(permission, ttlDays) {
+  const graph = collectInviteGraph(inviteRootId);
+  if (!graph) throw new Error("请先选中一个副星团");
+  const id = "inv_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const expiresAt = Number(ttlDays) > 0
+    ? new Date(Date.now() + Number(ttlDays) * 86400000).toISOString()
+    : null;
+  const payload = {
+    v: 1, id, rootId: graph.root, permission,
+    expiresAt, createdAt: new Date().toISOString(), graph
+  };
+  const reg = inviteRegistry();
+  reg[id] = { id, rootId: graph.root, permission, expiresAt, revoked: false, createdAt: payload.createdAt };
+  saveInviteRegistry(reg);
+  return "NEB1." + inviteB64Encode(JSON.stringify(payload));
+}
+
+function parseInviteCode(code) {
+  const raw = String(code || "").trim();
+  if (!raw.startsWith("NEB1.")) throw new Error("邀请码格式不对");
+  const payload = JSON.parse(inviteB64Decode(raw.slice(5)));
+  if (!payload || payload.v !== 1 || !payload.graph || !Array.isArray(payload.graph.nodes)) {
+    throw new Error("邀请码内容不完整");
+  }
+  const graph = payload.graph;
+  const root = graph.nodes.find(n => n.i === payload.rootId);
+  if (!root || root.kind !== "sub") throw new Error("邀请码里没有可用的副星团");
+
+  const allowed = new Set([root.i]);
+  for (const n of graph.nodes) {
+    if (n.i === root.i) continue;
+    if (n.kind === "brain" || n.kind === "sub" || n.sub !== root.i) {
+      throw new Error("邀请码包含未共享的节点，已拒绝");
+    }
+    allowed.add(n.i);
+  }
+  for (const e of graph.edges || []) {
+    if (!allowed.has(e[0]) || !allowed.has(e[1])) throw new Error("邀请码包含越界连线，已拒绝");
+  }
+  if (payload.expiresAt && Date.now() > new Date(payload.expiresAt).getTime()) {
+    throw new Error("邀请码已过期");
+  }
+  const reg = inviteRegistry();
+  if (reg[payload.id] && reg[payload.id].revoked) throw new Error("邀请码已被撤销");
+  return payload;
+}
+
+function importSharedGraph(payload) {
+  const graph = payload.graph;
+  const root = graph.nodes.find(n => n.i === payload.rootId);
+  const brain = nodes.find(n => n.kind === "brain");
+  if (!brain) return;
+
+  let maxId = -1;
+  for (const n of nodes) if (n.i > maxId) maxId = n.i;
+  const subId = ++maxId;
+  const subs = nodes.filter(n => n.kind === "sub");
+  const p = subPosition(subs.length, brain);
+  const sub = {
+    i: subId,
+    t: "[共享] " + root.t,
+    c: -1, p: 1, d: 1,
+    x: p.x, y: p.y, z: p.z,
+    g: [], u: "share://" + payload.id,
+    s: "来自局部星云邀请：" + (payload.permission === "read" ? "只读" : "允许合并新增"),
+    kind: "sub",
+    color: subColor(subs.length),
+    shared: true,
+    sharedPermission: payload.permission,
+    sharedInviteId: payload.id
+  };
+  nodes.push(sub);
+  edges.push([brain.i, subId, 1]);
+  brain.d = (brain.d || 0) + 1;
+
+  const idMap = new Map([[root.i, subId]]);
+  for (const src of graph.nodes) {
+    if (src.i === root.i) continue;
+    const id = ++maxId;
+    idMap.set(src.i, id);
+    const ang = Math.random() * Math.PI * 2;
+    const rad = 5 + Math.random() * 6;
+    nodes.push({
+      i: id,
+      t: src.t || "共享笔记",
+      c: -1,
+      p: src.p || 0.5,
+      d: 0,
+      x: sub.x + Math.cos(ang) * rad,
+      y: sub.y + (Math.random() - 0.5) * 5,
+      z: sub.z + Math.sin(ang) * rad,
+      g: Array.isArray(src.g) ? src.g : [],
+      u: src.u || ("share://" + payload.id),
+      s: src.s || "（来自共享星云）",
+      user: true,
+      sub: subId,
+      sharedFrom: root.t,
+      sharedReadonly: payload.permission === "read"
+    });
+    edges.push([subId, id, 1]);
+    sub.d++;
+  }
+
+  for (const e of graph.edges || []) {
+    const a = idMap.get(e[0]);
+    const b = idMap.get(e[1]);
+    if (a == null || b == null || a === b) continue;
+    if (edges.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) continue;
+    edges.push([a, b, 1]);
+  }
+  closeInviteModal();
+  saveGraph();
+}
+
+function openInviteModal(rootId) {
+  inviteRootId = rootId != null ? rootId : null;
+  const gen = document.getElementById("invite-gen");
+  const code = document.getElementById("invite-code");
+  const status = document.getElementById("invite-status");
+  code.value = "";
+  status.textContent = inviteRootId
+    ? "将只分享选中的这个副星团和它的笔记"
+    : "粘贴一个邀请码，导入到自己的星云";
+  gen.style.display = inviteRootId != null ? "flex" : "none";
+  document.body.classList.add("invite-open");
+}
+
+function closeInviteModal() {
+  document.body.classList.remove("invite-open");
+}
+
+function createInviteCode() {
+  try {
+    const code = makeInviteCode(
+      document.getElementById("invite-perm").value,
+      document.getElementById("invite-ttl").value
+    );
+    document.getElementById("invite-code").value = code;
+    document.getElementById("invite-status").textContent =
+      "已生成。只包含选中的副星团，复制后发给别人。";
+  } catch (e) {
+    document.getElementById("invite-status").textContent = e.message;
+  }
+}
+
+function importInviteCode() {
+  try {
+    const payload = parseInviteCode(document.getElementById("invite-code").value);
+    const n = payload.graph.nodes.find(x => x.i === payload.rootId);
+    if (!confirm(`导入“${n.t}”（${payload.permission === "read" ? "只读" : "可合并"}）？会新增一个共享副星团。`)) return;
+    importSharedGraph(payload);
+  } catch (e) {
+    document.getElementById("invite-status").textContent = e.message;
+  }
+}
+
+function revokeInviteCode() {
+  try {
+    const payload = parseInviteCode(document.getElementById("invite-code").value);
+    const reg = inviteRegistry();
+    if (!reg[payload.id]) reg[payload.id] = { id: payload.id, revoked: false };
+    reg[payload.id].revoked = true;
+    reg[payload.id].revokedAt = new Date().toISOString();
+    saveInviteRegistry(reg);
+    document.getElementById("invite-status").textContent = "已在本地撤销；跨设备撤销需要服务端。";
+  } catch (e) {
+    document.getElementById("invite-status").textContent = e.message;
+  }
+}
+
 /* 供离屏截图/调试使用 */
 window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph, exportPNG, mergeGraph, addSubcluster, buildAIPlan, addImportedFiles };
+window.NEBULA_INVITE = {
+  collect: collectInviteGraph,
+  make(rootId, permission = "read", ttlDays = 7) {
+    inviteRootId = rootId;
+    return makeInviteCode(permission, ttlDays);
+  },
+  parse: parseInviteCode
+};
 </script>
 <script>
 /* ======================================================================

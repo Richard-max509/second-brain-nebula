@@ -3,7 +3,7 @@
 > 用 C 语言把 Markdown 笔记变成星云；中间是白色“大脑”，周围是**彩色副星团**（基础 20 个，可继续无限添加）。
 >
 > 快速上手、目录、边界：[基础说明](docs/基础说明.md)  
-> 架构设计：[数据模型](docs/architecture/data-model.md) · [存储接口](docs/architecture/storage-interface.md) · [Stage 1 报告](docs/architecture/stage-1-report.md) · [Stage 2 报告](docs/architecture/stage-2-report.md) · [Stage 3 报告](docs/architecture/stage-3-report.md)
+> 架构设计：[数据模型](docs/architecture/data-model.md) · [存储接口](docs/architecture/storage-interface.md) · [Stage 1 报告](docs/architecture/stage-1-report.md) · [Stage 2 报告](docs/architecture/stage-2-report.md) · [Stage 3 报告](docs/architecture/stage-3-report.md) · [Stage 4 报告](docs/architecture/stage-4-report.md)
 
 ![默认：大脑 + 彩色副星团](docs/preview.png)
 
@@ -27,6 +27,7 @@
 - 把星图**导出成 JSON**，发给别人；别人用 **“导入星图”** 继续加分支；
 - 一键**导出 PNG**，直接插进 PPT；
 - 底部切换 **“个人大脑 / 群像大脑 / 组织工作台”**：群像大脑支持房间、成员栏、演示屏、弹幕和 2D 蛛网图；组织工作台支持成员/部门、等级、目标/任务、频道聊天和文件仓库。
+- 个人星云支持 **局部邀请码**：只分享一个副星团，可设置只读/合并、有效期、撤销。
 
 ### 中心大脑与彩色副星团
 
@@ -222,6 +223,30 @@
 - 大文件分片、断点续传、音视频消息在后续阶段
 
 详细：[Stage 3 报告](docs/architecture/stage-3-report.md)
+
+---
+
+## 局部星云邀请码（Stage 4 本地版）
+
+在个人星云选中一个副星团 → **“生成局部邀请码”**。
+
+- 只包含该副星团 + 它的笔记，不包含大脑或其他副星团
+- 权限：只读查看 / 允许合并新增
+- 有效期：1 天 / 7 天 / 30 天 / 长期
+- 生成 `NEB1.<base64url>` 码，可复制、撤销
+- 对方用工具栏 **邀请码** 导入，会新增 `[共享] 原名称` 副星团
+
+![局部星云邀请](docs/preview-invite.png)
+
+### 边界
+
+- 邀请码是自包含快照，不是服务端短码
+- 撤销只对同一浏览器有效
+- 只读目前是标记，UI 层还没有完全禁止编辑
+- 没有加密；拿到码的人能看到该子图内容
+- 真实撤销/短码/审计要等 Stage 5 服务端
+
+详细：[Stage 4 报告](docs/architecture/stage-4-report.md)
 
 ![大脑面板](docs/preview-brain.png)
 
