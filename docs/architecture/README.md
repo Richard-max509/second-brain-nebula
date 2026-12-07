@@ -1,0 +1,21 @@
+# 架构文档
+
+当前处于 **Stage 1：统一数据模型与存储接口**。
+
+- [统一数据模型](data-model.md)
+- [存储接口层](storage-interface.md)
+- [Stage 1 报告](stage-1-report.md)
+
+代码：
+
+- `shared/model.mjs`：实体工厂、默认社团模板、等级/进度/局部星云规则
+- `shared/storage.mjs`：LocalStorageAdapter / HttpStorageAdapter / MemoryStorage
+- `tests/model.test.mjs`：零依赖 Node 测试
+
+原则：
+
+1. 内核普适，社团名称/部门/规则全部是数据。
+2. 本地优先，后端可选。
+3. 不存本机绝对路径。
+4. AI 可选，无 AI 也能完整使用。
+5. 局部星云邀请只导出所选子树，服务端二次裁剪。

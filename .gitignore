@@ -6,5 +6,6 @@ cmake-build-*/
 *.exe
 dist/_*.html
 dist/shot*.png
+dist/nebula-context*.md
 .DS_Store
 dist/*.zip

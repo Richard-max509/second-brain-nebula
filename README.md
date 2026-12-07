@@ -2,7 +2,8 @@
 
 > 用 C 语言把 Markdown 笔记变成星云；中间是白色“大脑”，周围是**彩色副星团**（基础 20 个，可继续无限添加）。
 >
-> 快速上手、目录、边界：[基础说明](docs/基础说明.md)
+> 快速上手、目录、边界：[基础说明](docs/基础说明.md)  
+> 架构设计：[数据模型](docs/architecture/data-model.md) · [存储接口](docs/architecture/storage-interface.md) · [Stage 1 报告](docs/architecture/stage-1-report.md)
 
 ![默认：大脑 + 彩色副星团](docs/preview.png)
 
@@ -133,7 +134,7 @@
 
 1. 用本地服务器打开（摄像头/屏幕共享也需要）：
    ```powershell
-   cd C:\Users\w\Documents\deepseek-harness\default-workspace\nebula
+   cd second-brain-nebula
    python -m http.server 8000
    ```
 2. 浏览器访问：
@@ -234,7 +235,13 @@ gcc -std=c17 -O2 -Isrc tests/test_core.c src/read.c src/graph.c src/layout.c src
 .\build\test_core.exe
 ```
 
-测试覆盖：notes.txt 解析、邻接表、PageRank 范围、聚类、布局有限性 / 归一化 / 可复现。
+数据模型/存储层（Node 18+，零依赖）：
+
+```bash
+node --test tests/model.test.mjs
+```
+
+测试覆盖：notes.txt 解析、邻接表、PageRank 范围、聚类、布局有限性 / 归一化 / 可复现；以及组织模板、目标进度、等级规则、局部星云邀请、存储适配器。
 
 ### 在线演示（可选，GitHub Pages）
 
@@ -385,12 +392,18 @@ nebula/
 ├── tools/
 │   └── extract_notes.py  Markdown → notes.txt
 ├── viewer/template.html  单文件 WebGL2 查看器
-├── tests/test_core.c     单元测试
+├── shared/               统一数据模型 + 存储适配层（Stage 1）
+│   ├── model.mjs
+│   └── storage.mjs
+├── tests/
+│   ├── test_core.c       C 单元测试
+│   └── model.test.mjs    数据模型测试
 ├── demo-vault/           185 篇演示笔记
 ├── demo.notes.txt        生成好的数据，C 可直接构建
 ├── dist/nebula.html      生成好的星云图
-├── docs/                 预览图 + 答辩文档
+├── docs/                 预览图 + 答辩文档 + 架构设计
 ├── build.ps1 / Makefile / CMakeLists.txt
+├── 启动星云.bat          Windows 一键启动
 └── README.md
 ```
 
@@ -402,7 +415,8 @@ nebula/
 - 副星团基础 20 个，之后可以无限添加；加多了会自动往外扩环；
 - 布局是 `O(N²)`，为的是代码能看懂；几千篇以内够用，十万级要换八叉树；
 - 加星存在浏览器本地，换电脑/清缓存会丢，重要内容请先“导出”；
-- 不是实时协作，没有账号和服务器；
+- 群像大脑目前是本地演示；真实多人/账号/服务端在 Stage 5 落地；
+- Stage 1 已定义统一数据模型与存储适配层，但页面还没全部接过去；
 - 模板路径默认 `viewer/template.html`，请在项目根目录运行，或用 `-t` 指定。
 
 ---
