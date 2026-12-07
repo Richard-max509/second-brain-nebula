@@ -294,6 +294,19 @@ server/data/nebula.db
 
 详细：[Stage 5 报告](docs/architecture/stage-5-report.md) · [服务端说明](server/README.md)
 
+### Phase 6A 进行中
+
+服务端已具备：
+
+- 注册 / 登录 / 退出
+- 组织创建 / 列出
+- 服务端角色：owner / admin / member
+- 短邀请码、有效期、使用次数、撤销
+- `/j/:code` 短链接
+
+登录/组织窗口 UI 在 Slice 2。  
+明细：[Phase 6A Slice 1](docs/architecture/phase-6a-slice-1.md)
+
 ![大脑面板](docs/preview-brain.png)
 
 ---

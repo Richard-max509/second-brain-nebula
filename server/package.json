@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "smoke": "node smoke.mjs"
+    "smoke": "node smoke.mjs",
+    "auth-smoke": "node auth-smoke.mjs"
   }
 }

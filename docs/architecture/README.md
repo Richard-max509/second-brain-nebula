@@ -9,6 +9,7 @@
 - [Stage 3 报告](stage-3-report.md)
 - [Stage 4 报告](stage-4-report.md)
 - [Stage 5 报告](stage-5-report.md)
+- [Phase 6A Slice 1：账号/组织/邀请码](phase-6a-slice-1.md)
 
 代码：
 

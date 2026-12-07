@@ -64,6 +64,22 @@ server/data/nebula.db-wal    WAL
 ## API
 
 ```text
+POST   /api/auth/register        { name, password }
+POST   /api/auth/login           { name, password }
+GET    /api/auth/me
+POST   /api/auth/logout
+
+GET    /api/orgs
+POST   /api/orgs                 { name }
+GET    /api/orgs/:id/members
+POST   /api/orgs/:id/members/:memberId/role
+
+POST   /api/orgs/:id/invites     { role, ttlHours, maxUses }
+GET    /api/orgs/:id/invites
+DELETE /api/orgs/:id/invites/:id
+GET    /api/invites/:code
+POST   /api/invites/:code/join
+
 GET    /api/health
 GET    /api/v1/orgs/:orgId/snapshot
 PUT    /api/v1/orgs/:orgId/snapshot

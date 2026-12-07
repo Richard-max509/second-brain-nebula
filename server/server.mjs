@@ -24,6 +24,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
+import { createDefaultOrg } from "../shared/model.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -52,6 +53,35 @@ db.exec(`
     data BLOB NOT NULL,
     created_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS org_members (
+    org_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    joined_at TEXT NOT NULL,
+    PRIMARY KEY (org_id, user_id)
+  );
+  CREATE TABLE IF NOT EXISTS org_invites (
+    code_hash TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    expires_at TEXT,
+    max_uses INTEGER NOT NULL DEFAULT 1,
+    used_count INTEGER NOT NULL DEFAULT 0,
+    revoked INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
 `);
 
 const getSnapshot = db.prepare("SELECT json, revision FROM snapshots WHERE org_id = ?");
@@ -71,6 +101,32 @@ const putFile = db.prepare(`
   ON CONFLICT(id) DO UPDATE SET name=excluded.name, mime=excluded.mime, size=excluded.size, data=excluded.data
 `);
 const delFile = db.prepare("DELETE FROM files WHERE id = ?");
+
+const getUserByName = db.prepare("SELECT * FROM users WHERE name = ?");
+const getUserById = db.prepare("SELECT * FROM users WHERE id = ?");
+const addUser = db.prepare("INSERT INTO users (id, name, password_hash, created_at) VALUES (?, ?, ?, ?)");
+const addSession = db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)");
+const getSession = db.prepare(`
+  SELECT s.user_id, s.expires_at, u.name
+  FROM sessions s JOIN users u ON u.id = s.user_id
+  WHERE s.token_hash = ?
+`);
+const delSession = db.prepare("DELETE FROM sessions WHERE token_hash = ?");
+const getMembership = db.prepare("SELECT role FROM org_members WHERE org_id = ? AND user_id = ?");
+const addMembership = db.prepare("INSERT OR REPLACE INTO org_members (org_id, user_id, role, joined_at) VALUES (?, ?, ?, ?)");
+const listMemberships = db.prepare(`
+  SELECT m.org_id, m.role, s.json FROM org_members m
+  LEFT JOIN snapshots s ON s.org_id = m.org_id
+  WHERE m.user_id = ?
+`);
+const addInvite = db.prepare(`
+  INSERT INTO org_invites (code_hash, org_id, role, expires_at, max_uses, used_count, revoked, created_at)
+  VALUES (?, ?, ?, ?, ?, 0, 0, ?)
+`);
+const getInvite = db.prepare("SELECT * FROM org_invites WHERE code_hash = ?");
+const useInvite = db.prepare("UPDATE org_invites SET used_count = used_count + 1 WHERE code_hash = ?");
+const revokeInviteStmt = db.prepare("UPDATE org_invites SET revoked = 1 WHERE code_hash = ?");
+const listInvites = db.prepare("SELECT code_hash, role, expires_at, max_uses, used_count, revoked, created_at FROM org_invites WHERE org_id = ? ORDER BY created_at DESC");
 
 // ---------------- WebSocket（最小实现） ----------------
 const clients = new Map(); // orgId -> Set(socket)
@@ -157,6 +213,11 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname.startsWith("/api/")) return await handleApi(req, res, url);
 
+    // 短期邀请链接：/j/ABCD1234
+    if (/^\/j\/[A-Z0-9]{4,16}$/.test(url.pathname)) {
+      return await serveStatic(res, "/dist/nebula.html");
+    }
+
     if (url.pathname === "/") {
       res.writeHead(302, { Location: "/dist/nebula.html" });
       res.end();
@@ -194,6 +255,109 @@ async function readBody(req) {
   });
 }
 
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(String(password), salt, 64).toString("hex");
+  return salt + ":" + hash;
+}
+
+function verifyPassword(password, stored) {
+  const [salt, hash] = String(stored || "").split(":");
+  if (!salt || !hash) return false;
+  const test = crypto.scryptSync(String(password), salt, 64);
+  const want = Buffer.from(hash, "hex");
+  return test.length === want.length && crypto.timingSafeEqual(test, want);
+}
+
+function tokenHash(token) {
+  return crypto.createHash("sha256").update(String(token)).digest("hex");
+}
+
+function newSession(userId) {
+  const token = crypto.randomBytes(32).toString("hex");
+  const expires = new Date(Date.now() + 7 * 86400000).toISOString();
+  addSession.run(tokenHash(token), userId, expires, new Date().toISOString());
+  return token;
+}
+
+function sessionUser(req, url) {
+  const h = req.headers.authorization || "";
+  const token = h.startsWith("Bearer ") ? h.slice(7) : url.searchParams.get("token");
+  if (!token) return null;
+  const row = getSession.get(tokenHash(token));
+  if (!row) return null;
+  if (Date.now() > new Date(row.expires_at).getTime()) return null;
+  return { id: row.user_id, name: row.name };
+}
+
+function roleRank(role) {
+  return role === "owner" ? 3 : role === "admin" ? 2 : role === "member" ? 1 : 0;
+}
+
+function orgRole(req, url, orgId) {
+  const user = sessionUser(req, url);
+  if (user) {
+    const row = getMembership.get(orgId, user.id);
+    return { user, role: row ? row.role : null };
+  }
+  // 兼容 Stage 5 本地模式：没有设置 NEBULA_TOKEN 时允许匿名 owner
+  if (!TOKEN) return { user: null, role: "owner" };
+  // 全局运维 token 视为 owner（仅本地/运维）
+  const h = req.headers.authorization || "";
+  if (h === `Bearer ${TOKEN}` || url.searchParams.get("token") === TOKEN) {
+    return { user: null, role: "owner" };
+  }
+  return { user: null, role: null };
+}
+
+function inviteCodeHash(code) {
+  return crypto.createHash("sha256").update(String(code).toUpperCase()).digest("hex");
+}
+
+function makeInviteCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 8; i++) out += chars[crypto.randomInt(chars.length)];
+  return out;
+}
+
+function addMemberToSnapshot(orgId, user, role) {
+  const row = getSnapshot.get(orgId);
+  if (!row) throw new Error("组织不存在");
+  const snap = JSON.parse(row.json);
+  if (!snap.members.some((m) => m.userId === user.id)) {
+    const id = "mem_" + crypto.randomBytes(8).toString("hex");
+    snap.members.push({
+      id, userId: user.id, name: user.name, role,
+      departmentIds: [], isNonDepartment: true,
+      avatarColor: "#9bffcb", status: "active",
+      xp: 0, level: 1, joinedAt: new Date().toISOString()
+    });
+    putSnapshot.run(orgId, JSON.stringify(snap), new Date().toISOString());
+  }
+  return JSON.parse(getSnapshot.get(orgId).json);
+}
+
+function createOrgForUser(user, name) {
+  const orgId = "org_" + crypto.randomBytes(8).toString("hex");
+  const snap = createDefaultOrg({ name, ownerName: user.name });
+  snap.orgs[0].id = orgId;
+  const owner = snap.members.find((m) => m.role === "owner");
+  if (owner) {
+    owner.id = "mem_" + crypto.randomBytes(8).toString("hex");
+    owner.userId = user.id;
+    owner.name = user.name;
+    snap.orgs[0].ownerId = owner.id;
+  }
+  for (const m of snap.members) {
+    if (m.role === "owner") continue;
+    m.isPlaceholder = true;
+  }
+  putSnapshot.run(orgId, JSON.stringify(snap), new Date().toISOString());
+  addMembership.run(orgId, user.id, "owner", new Date().toISOString());
+  return { orgId, snapshot: snap };
+}
+
 async function handleApi(req, res, url) {
   const json = (code, obj) => {
     res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
@@ -201,18 +365,180 @@ async function handleApi(req, res, url) {
   };
 
   if (url.pathname === "/api/health") return json(200, { ok: true, time: new Date().toISOString() });
-  if (!authorized(req, url)) return json(401, { error: "unauthorized" });
 
-  // /api/v1/orgs/:id/snapshot
-  let m = url.pathname.match(/^\/api\/v1\/orgs\/([^/]+)\/snapshot$/);
+  // ---------------- 账号 ----------------
+  if (url.pathname === "/api/auth/register" && req.method === "POST") {
+    const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+    const name = String(body.name || "").trim();
+    const password = String(body.password || "");
+    if (name.length < 2 || password.length < 6) return json(400, { error: "名字至少 2 字，密码至少 6 位" });
+    if (getUserByName.get(name)) return json(409, { error: "名字已存在" });
+    const user = { id: "usr_" + crypto.randomBytes(8).toString("hex"), name };
+    addUser.run(user.id, name, hashPassword(password), new Date().toISOString());
+    const token = newSession(user.id);
+    return json(200, { token, user });
+  }
+
+  if (url.pathname === "/api/auth/login" && req.method === "POST") {
+    const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+    const name = String(body.name || "").trim();
+    const password = String(body.password || "");
+    const row = getUserByName.get(name);
+    if (!row || !verifyPassword(password, row.password_hash)) return json(401, { error: "名字或密码不对" });
+    const token = newSession(row.id);
+    return json(200, { token, user: { id: row.id, name: row.name } });
+  }
+
+  if (url.pathname === "/api/auth/me" && req.method === "GET") {
+    const u = sessionUser(req, url);
+    if (!u) return json(401, { error: "unauthorized" });
+    return json(200, { user: u });
+  }
+
+  if (url.pathname === "/api/auth/logout" && req.method === "POST") {
+    const h = req.headers.authorization || "";
+    const token = h.startsWith("Bearer ") ? h.slice(7) : url.searchParams.get("token");
+    if (token) delSession.run(tokenHash(token));
+    return json(200, { ok: true });
+  }
+
+  const currentUser = sessionUser(req, url);
+  if (!authorized(req, url) && !currentUser) return json(401, { error: "unauthorized" });
+
+  // ---------------- 组织 ----------------
+  if (url.pathname === "/api/orgs") {
+    if (!currentUser) return json(401, { error: "login required" });
+    if (req.method === "GET") {
+      const rows = listMemberships.all(currentUser.id);
+      return json(200, {
+        orgs: rows.map((r) => {
+          let name = r.org_id;
+          try { name = JSON.parse(r.json).orgs[0].name; } catch (e) {}
+          return { id: r.org_id, name, role: r.role };
+        })
+      });
+    }
+    if (req.method === "POST") {
+      const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+      const name = String(body.name || "").trim() || "未命名组织";
+      const created = createOrgForUser(currentUser, name);
+      return json(200, { orgId: created.orgId, snapshot: created.snapshot, role: "owner" });
+    }
+  }
+
+  // 成员
+  let m = url.pathname.match(/^\/api\/orgs\/([^/]+)\/members$/);
+  if (m && req.method === "GET") {
+    const orgId = decodeURIComponent(m[1]);
+    const { role } = orgRole(req, url, orgId);
+    if (!role) return json(403, { error: "forbidden" });
+    const row = getSnapshot.get(orgId);
+    if (!row) return json(404, { error: "not found" });
+    return json(200, { members: JSON.parse(row.json).members || [] });
+  }
+
+  m = url.pathname.match(/^\/api\/orgs\/([^/]+)\/members\/([^/]+)\/role$/);
+  if (m && req.method === "POST") {
+    const orgId = decodeURIComponent(m[1]);
+    const memberId = decodeURIComponent(m[2]);
+    const { role } = orgRole(req, url, orgId);
+    if (roleRank(role) < 3) return json(403, { error: "only owner can change roles" });
+    const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+    const nextRole = body.role;
+    if (!["admin", "member"].includes(nextRole)) return json(400, { error: "invalid role" });
+    const row = getSnapshot.get(orgId);
+    if (!row) return json(404, { error: "not found" });
+    const snap = JSON.parse(row.json);
+    const mem = (snap.members || []).find((x) => x.id === memberId);
+    if (!mem || mem.role === "owner") return json(400, { error: "cannot change this member" });
+    mem.role = nextRole;
+    putSnapshot.run(orgId, JSON.stringify(snap), new Date().toISOString());
+    if (mem.userId) addMembership.run(orgId, mem.userId, nextRole, new Date().toISOString());
+    broadcast(orgId, { type: "snapshot", revision: getSnapshot.get(orgId).revision, snapshot: snap });
+    return json(200, { ok: true, member: mem });
+  }
+
+  // 邀请码
+  m = url.pathname.match(/^\/api\/orgs\/([^/]+)\/invites$/);
   if (m) {
     const orgId = decodeURIComponent(m[1]);
+    const { role } = orgRole(req, url, orgId);
+    if (roleRank(role) < 2) return json(403, { error: "admin required" });
+    if (req.method === "GET") {
+      return json(200, {
+        invites: listInvites.all(orgId).map((r) => ({
+          id: r.code_hash, hint: r.code_hash.slice(0, 8), role: r.role,
+          expiresAt: r.expires_at, maxUses: r.max_uses, usedCount: r.used_count,
+          revoked: !!r.revoked, createdAt: r.created_at
+        }))
+      });
+    }
+    if (req.method === "POST") {
+      const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+      const role2 = body.role === "admin" ? "admin" : "member";
+      const ttl = Number(body.ttlHours || 24);
+      const maxUses = Math.max(1, Math.min(100, Number(body.maxUses || 1)));
+      const code = makeInviteCode();
+      const expiresAt = ttl > 0 ? new Date(Date.now() + ttl * 3600000).toISOString() : null;
+      addInvite.run(inviteCodeHash(code), orgId, role2, expiresAt, maxUses, new Date().toISOString());
+      return json(200, {
+        code, orgId, role: role2, expiresAt, maxUses,
+        link: `http://${req.headers.host || "127.0.0.1:8787"}/j/${code}`
+      });
+    }
+  }
+
+  m = url.pathname.match(/^\/api\/orgs\/([^/]+)\/invites\/([^/]+)$/);
+  if (m && req.method === "DELETE") {
+    const orgId = decodeURIComponent(m[1]);
+    const inviteId = decodeURIComponent(m[2]);
+    const { role } = orgRole(req, url, orgId);
+    if (roleRank(role) < 2) return json(403, { error: "admin required" });
+    revokeInviteStmt.run(inviteId);
+    return json(200, { ok: true });
+  }
+
+  m = url.pathname.match(/^\/api\/invites\/([^/]+)$/);
+  if (m && req.method === "GET") {
+    const code = decodeURIComponent(m[1]).toUpperCase();
+    const row = getInvite.get(inviteCodeHash(code));
+    if (!row) return json(404, { error: "邀请码不存在" });
+    let name = row.org_id;
+    try { name = JSON.parse(getSnapshot.get(row.org_id).json).orgs[0].name; } catch (e) {}
+    return json(200, {
+      code, orgId: row.org_id, orgName: name, role: row.role,
+      expiresAt: row.expires_at, maxUses: row.max_uses, usedCount: row.used_count,
+      revoked: !!row.revoked
+    });
+  }
+
+  m = url.pathname.match(/^\/api\/invites\/([^/]+)\/join$/);
+  if (m && req.method === "POST") {
+    if (!currentUser) return json(401, { error: "login required" });
+    const code = decodeURIComponent(m[1]).toUpperCase();
+    const row = getInvite.get(inviteCodeHash(code));
+    if (!row || row.revoked) return json(404, { error: "邀请码无效" });
+    if (row.expires_at && Date.now() > new Date(row.expires_at).getTime()) return json(400, { error: "邀请码已过期" });
+    if (row.used_count >= row.max_uses) return json(400, { error: "邀请码已用完" });
+    addMembership.run(row.org_id, currentUser.id, row.role, new Date().toISOString());
+    useInvite.run(inviteCodeHash(code));
+    const snap = addMemberToSnapshot(row.org_id, currentUser, row.role);
+    return json(200, { orgId: row.org_id, role: row.role, snapshot: snap });
+  }
+
+  // /api/v1/orgs/:id/snapshot
+  m = url.pathname.match(/^\/api\/v1\/orgs\/([^/]+)\/snapshot$/);
+  if (m) {
+    const orgId = decodeURIComponent(m[1]);
+    const { role } = orgRole(req, url, orgId);
+    if (!role) return json(403, { error: "forbidden" });
     if (req.method === "GET") {
       const row = getSnapshot.get(orgId);
       if (!row) return json(404, { error: "not found" });
       return json(200, { snapshot: JSON.parse(row.json), revision: row.revision });
     }
     if (req.method === "PUT") {
+      if (roleRank(role) < 2) return json(403, { error: "admin required" });
       const body = await readBody(req);
       let snap;
       try { snap = JSON.parse(body.toString("utf8")); } catch (e) { return json(400, { error: "invalid json" }); }
