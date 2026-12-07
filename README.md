@@ -3,7 +3,7 @@
 > 用 C 语言把 Markdown 笔记变成星云；中间是白色“大脑”，周围是**彩色副星团**（基础 20 个，可继续无限添加）。
 >
 > 快速上手、目录、边界：[基础说明](docs/基础说明.md)  
-> 架构设计：[数据模型](docs/architecture/data-model.md) · [存储接口](docs/architecture/storage-interface.md) · [Stage 1 报告](docs/architecture/stage-1-report.md) · [Stage 2 报告](docs/architecture/stage-2-report.md)
+> 架构设计：[数据模型](docs/architecture/data-model.md) · [存储接口](docs/architecture/storage-interface.md) · [Stage 1 报告](docs/architecture/stage-1-report.md) · [Stage 2 报告](docs/architecture/stage-2-report.md) · [Stage 3 报告](docs/architecture/stage-3-report.md)
 
 ![默认：大脑 + 彩色副星团](docs/preview.png)
 
@@ -26,7 +26,7 @@
 - 用左上角 **“导入文件”** 把本地 `.md` / `.txt` 批量变成星星（可以都放进“书籍”星云）；
 - 把星图**导出成 JSON**，发给别人；别人用 **“导入星图”** 继续加分支；
 - 一键**导出 PNG**，直接插进 PPT；
-- 底部切换 **“个人大脑 / 群像大脑 / 组织工作台”**：群像大脑支持房间、成员栏、演示屏、弹幕和 2D 蛛网图；组织工作台支持成员/部门、等级、目标/任务。
+- 底部切换 **“个人大脑 / 群像大脑 / 组织工作台”**：群像大脑支持房间、成员栏、演示屏、弹幕和 2D 蛛网图；组织工作台支持成员/部门、等级、目标/任务、频道聊天和文件仓库。
 
 ### 中心大脑与彩色副星团
 
@@ -186,6 +186,42 @@
 - 频道聊天、文件仓库在 Stage 3；真实服务端在 Stage 5
 
 详细：[Stage 2 报告](docs/architecture/stage-2-report.md)
+
+---
+
+## 频道与文件仓库（Stage 3 本地版）
+
+组织工作台新增两个页签：
+
+### 频道 / 消息
+
+- 频道：公告、全员大厅、秘书部、宣传部、项目/技术组、自由讨论
+- 新建频道、切换、搜索
+- 发送、回复引用、置顶
+- 消息一键：**转任务 / 存文件 / 沉淀星云**
+- 同浏览器多标签页 `BroadcastChannel` 同步
+
+![频道消息](docs/preview-org-chat.png)
+
+### 文件仓库
+
+- 多文件上传
+- 标签、可见范围
+- 同名版本 +1，保留历史元数据
+- 图片 / PDF / Markdown 预览
+- 下载、删除、按名称/标签筛选
+- 文件内容存 IndexedDB，元数据存本机快照
+
+![文件仓库](docs/preview-org-files.png)
+
+### 边界
+
+- 没有 WebSocket 服务，仍是本地多标签同步
+- 文件可见范围只记录，不做服务端强制校验
+- 导出组织 JSON 只导出元数据，不包含文件二进制
+- 大文件分片、断点续传、音视频消息在后续阶段
+
+详细：[Stage 3 报告](docs/architecture/stage-3-report.md)
 
 ![大脑面板](docs/preview-brain.png)
 
@@ -455,7 +491,7 @@ nebula/
 - 布局是 `O(N²)`，为的是代码能看懂；几千篇以内够用，十万级要换八叉树；
 - 加星存在浏览器本地，换电脑/清缓存会丢，重要内容请先“导出”；
 - 群像大脑目前是本地演示；真实多人/账号/服务端在 Stage 5 落地；
-- Stage 1 已定义统一数据模型与存储适配层；Stage 2 已接入组织工作台，但后端/登录/聊天/文件仓库还没落地；
+- Stage 1 已定义统一数据模型与存储适配层；Stage 2 已接入组织工作台；Stage 3 已接入本地频道/文件仓库；后端/登录/真实文件权限还没落地；
 - 模板路径默认 `viewer/template.html`，请在项目根目录运行，或用 `-t` 指定。
 
 ---

@@ -534,12 +534,88 @@
   .org-task .grow { flex: 1; min-width: 120px; }
   .org-risk { color: #ffb08a; font-size: 9.5px; margin-left: 6px; }
 
+  /* 频道聊天 */
+  .org-chat { display: grid; grid-template-columns: 190px 1fr; gap: 10px; min-height: 560px; height: calc(100vh - 210px); }
+  .org-channels {
+    min-height: 0; overflow-y: auto; border: 1px solid var(--line);
+    border-radius: 10px; background: rgba(10,16,29,.66); padding: 8px;
+  }
+  .org-channel {
+    width: 100%; text-align: left; border: 1px solid transparent; background: transparent;
+    color: #8da3c4; border-radius: 7px; padding: 8px 9px; font: inherit;
+    font-size: 11px; cursor: pointer; margin-bottom: 2px;
+  }
+  .org-channel:hover { background: rgba(255,255,255,.035); }
+  .org-channel.active { background: rgba(127,212,255,.1); color: #e2f5ff; border-color: rgba(127,212,255,.16); }
+  .org-channel .kind { float: right; color: #5e7396; font-size: 8.5px; }
+  .org-chat-main {
+    min-height: 0; display: flex; flex-direction: column;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: rgba(10,16,29,.66); overflow: hidden;
+  }
+  .org-chat-head { padding: 11px 13px; border-bottom: 1px solid rgba(150,180,255,.1); font-size: 11.5px; color: #d8e8ff; }
+  .org-chat-head .sub { color: #6f84a6; font-size: 9.5px; margin-left: 7px; }
+  #org-msg-list { flex: 1; overflow-y: auto; padding: 10px 13px; }
+  .org-msg { padding: 8px 0; border-top: 1px solid rgba(150,180,255,.07); font-size: 11.5px; line-height: 1.65; }
+  .org-msg:first-child { border-top: 0; }
+  .org-msg .meta { color: #6f84a6; font-size: 9.5px; margin-bottom: 3px; }
+  .org-msg .meta b { color: #a9c9ef; font-weight: 500; margin-right: 6px; }
+  .org-msg .txt { color: #d3e2f5; white-space: pre-wrap; word-break: break-word; }
+  .org-msg .quote { border-left: 2px solid rgba(127,212,255,.35); padding-left: 7px; color: #778aaa; font-size: 10.5px; margin: 3px 0; }
+  .org-msg .acts { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+  .org-msg .acts button {
+    border: 0; background: transparent; color: #5f789d; font: inherit; font-size: 9.5px;
+    padding: 1px 4px; cursor: pointer;
+  }
+  .org-msg .acts button:hover { color: #9fdcff; }
+  .org-msg .pinned { color: #ffd479; font-size: 9px; margin-left: 5px; }
+  #org-msg-reply {
+    display: none; padding: 6px 12px; border-top: 1px solid rgba(150,180,255,.1);
+    color: #6f84a6; font-size: 10px;
+  }
+  #org-msg-reply.on { display: block; }
+  .org-composer { display: flex; gap: 6px; padding: 9px; border-top: 1px solid rgba(150,180,255,.1); }
+  #org-msg-input {
+    flex: 1; min-width: 0; resize: none; height: 38px; border: 1px solid var(--line);
+    border-radius: 7px; background: rgba(255,255,255,.04); color: var(--ink);
+    padding: 8px 9px; font: inherit; font-size: 11px; outline: none;
+  }
+
+  /* 文件仓库 */
+  .org-file-list { max-height: 520px; overflow-y: auto; }
+  .org-file-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 9px 0; border-top: 1px solid rgba(150,180,255,.08); font-size: 11px; }
+  .org-file-row:first-child { border-top: 0; }
+  .org-file-row .grow { flex: 1; min-width: 170px; }
+  .org-file-row .meta { color: #657a9c; font-size: 9.5px; }
+  .org-file-tag { display: inline-block; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: #7f98bb; font-size: 9px; margin-left: 4px; }
+
+  #org-file-back { position: fixed; inset: 0; z-index: 63; display: none; background: rgba(2,4,10,.72); }
+  body.org-file-open #org-file-back { display: block; }
+  #org-file-modal {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    z-index: 64; display: none; width: 760px; max-width: calc(100vw - 36px);
+    max-height: calc(100vh - 60px); overflow: auto; padding: 18px;
+    border: 1px solid var(--line); border-radius: 14px;
+    background: linear-gradient(180deg, rgba(14,21,38,.99), rgba(7,11,21,.99));
+  }
+  body.org-file-open #org-file-modal { display: block; }
+  #org-file-modal .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #org-file-modal .head h3 { margin: 0; font-size: 14px; font-weight: 500; }
+  #org-file-modal .head button { border: 0; background: transparent; color: #8fa6c8; font-size: 18px; cursor: pointer; }
+  #org-file-body { margin-top: 12px; color: #c8dcf6; font-size: 12px; }
+  #org-file-body img { max-width: 100%; max-height: 65vh; display: block; margin: 0 auto; }
+  #org-file-body iframe { width: 100%; height: 65vh; border: 0; background: #fff; }
+  #org-file-body pre { white-space: pre-wrap; word-break: break-word; background: rgba(255,255,255,.03); padding: 12px; border-radius: 8px; font-size: 11px; line-height: 1.7; }
+  #org-file-body a { color: #7fd4ff; }
+
   @media (max-width: 900px) {
     #org-body { grid-template-columns: 1fr; }
     #org-side { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid rgba(150,180,255,.1); padding: 0 0 8px; }
     .org-tab { white-space: nowrap; }
     .org-grid { grid-template-columns: repeat(2, 1fr); }
     #org-view { overflow-y: auto; }
+    .org-chat { grid-template-columns: 1fr; height: auto; min-height: 620px; }
+    .org-channels { max-height: 150px; }
   }
 
   @media (max-width: 760px) {
@@ -695,7 +771,7 @@
 <div id="org-view">
   <header id="org-head">
     <div>
-      <div class="eyebrow">ORGANIZATION OS · STAGE 2</div>
+      <div class="eyebrow">ORGANIZATION OS · STAGE 3</div>
       <h1 id="org-name">组织工作台</h1>
       <div id="org-meta"></div>
     </div>
@@ -707,10 +783,22 @@
       <button class="org-tab" data-org-tab="members">成员 / 部门</button>
       <button class="org-tab" data-org-tab="levels">等级规则</button>
       <button class="org-tab" data-org-tab="goals">目标 / 任务</button>
+      <button class="org-tab" data-org-tab="channels">频道 / 消息</button>
+      <button class="org-tab" data-org-tab="files">文件仓库</button>
     </aside>
     <main id="org-main"></main>
   </div>
   <input type="file" id="org-import-file" accept=".json,application/json" hidden>
+  <input type="file" id="org-file-input" multiple hidden>
+</div>
+
+<div id="org-file-back"></div>
+<div id="org-file-modal">
+  <div class="head">
+    <h3 id="org-file-title">文件预览</h3>
+    <button id="org-file-close">×</button>
+  </div>
+  <div id="org-file-body"></div>
 </div>
 
 <div id="bottom-nav">
@@ -3941,11 +4029,32 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
 
   let state = load();
   let tab = "overview";
+  let selectedChannel = (state.channels.find((c) => c.name === "全员大厅") || state.channels[0] || {}).id || null;
+  let msgReplyTo = null;
+  let msgSearch = "";
+  let fileFilter = "";
+  let currentFileUrl = null;
+  const tabId = "orgtab_" + Math.random().toString(36).slice(2, 9);
+  let syncChannel = null;
+  try {
+    syncChannel = new BroadcastChannel("nebula.org.sync");
+    syncChannel.onmessage = (ev) => {
+      const d = ev.data;
+      if (!d || d.from === tabId || d.type !== "state" || !d.state) return;
+      state = d.state;
+      if (document.body.classList.contains("org-mode")) render();
+    };
+  } catch (e) {
+    syncChannel = null;
+  }
   const currentUser = () => state.members.find((m) => m.id === state.orgs[0].ownerId) || state.members[0];
 
-  function save() {
+  function save(notify = true) {
     state.updatedAt = now();
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    if (notify && syncChannel) {
+      try { syncChannel.postMessage({ type: "state", from: tabId, state }); } catch (e) {}
+    }
   }
 
   function org() { return state.orgs[0]; }
@@ -3986,7 +4095,9 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
     if (tab === "overview") $("org-main").innerHTML = viewOverview();
     else if (tab === "members") $("org-main").innerHTML = viewMembers();
     else if (tab === "levels") $("org-main").innerHTML = viewLevels();
-    else $("org-main").innerHTML = viewGoals();
+    else if (tab === "goals") $("org-main").innerHTML = viewGoals();
+    else if (tab === "channels") $("org-main").innerHTML = viewChannels();
+    else $("org-main").innerHTML = viewFiles();
   }
 
   function viewOverview() {
@@ -4461,6 +4572,377 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
       $("nav-personal").classList.add("active");
     }
   });
+
+  // ---------------- Stage 3: channels / messages / files ----------------
+  const channelKind = { public: "公开", department: "部门", project: "项目", dm: "私聊" };
+  const userName = (id) => (state.members.find((m) => m.id === id) || {}).name || "未知成员";
+
+  function ensureChannel() {
+    if (!state.channels.length) {
+      state.channels.push({ id: uid("ch"), name: "全员大厅", type: "public", visibility: "org", readOnly: false, memberIds: [], pinnedMessageIds: [], createdAt: now() });
+      save();
+    }
+    if (!state.channels.some((c) => c.id === selectedChannel)) {
+      selectedChannel = (state.channels.find((c) => c.name === "全员大厅") || state.channels[0]).id;
+    }
+  }
+
+  function messageHtml(m) {
+    const reply = m.replyToId ? state.messages.find((x) => x.id === m.replyToId) : null;
+    return `<div class="org-msg">
+      <div class="meta"><b>${esc(userName(m.senderId))}</b>${new Date(m.createdAt).toLocaleString("zh-CN")}${m.pinned ? '<span class="pinned">置顶</span>' : ""}</div>
+      ${reply ? `<div class="quote">回复 ${esc(userName(reply.senderId))}：${esc(reply.text.slice(0, 80))}</div>` : ""}
+      <div class="txt">${esc(m.text)}</div>
+      <div class="acts">
+        <button data-act="reply" data-id="${m.id}">回复</button>
+        <button data-act="pin" data-id="${m.id}">${m.pinned ? "取消置顶" : "置顶"}</button>
+        <button data-act="to-task" data-id="${m.id}">转任务</button>
+        <button data-act="to-file" data-id="${m.id}">存文件</button>
+        <button data-act="to-nebula" data-id="${m.id}">沉淀星云</button>
+      </div>
+    </div>`;
+  }
+
+  function viewChannels() {
+    ensureChannel();
+    const ch = state.channels.find((c) => c.id === selectedChannel) || state.channels[0];
+    const all = (state.messages || []).filter((m) => m.channelId === ch.id && !m.deletedAt);
+    const msgs = all.filter((m) => !msgSearch || m.text.toLowerCase().includes(msgSearch.toLowerCase()));
+    const reply = msgReplyTo ? state.messages.find((m) => m.id === msgReplyTo) : null;
+
+    return `<div class="org-chat">
+      <aside class="org-channels">
+        <div class="org-form-row" style="margin-bottom:8px">
+          <button class="org-btn" data-act="add-channel">＋ 频道</button>
+        </div>
+        ${state.channels.map((c) => `<button class="org-channel ${c.id === ch.id ? "active" : ""}" data-act="select-channel" data-id="${c.id}">
+          #${esc(c.name)}<span class="kind">${channelKind[c.type] || c.type}</span>
+        </button>`).join("")}
+      </aside>
+      <section class="org-chat-main">
+        <div class="org-chat-head">#${esc(ch.name)}<span class="sub">${channelKind[ch.type] || ch.type} · ${all.length} 条消息${ch.readOnly ? " · 只读" : ""}</span></div>
+        <div class="org-form-row" style="padding:8px 10px 0; margin:0">
+          <input id="org-msg-search" value="${esc(msgSearch)}" placeholder="搜索当前频道消息…">
+        </div>
+        <div id="org-msg-list">
+          ${msgs.length ? msgs.slice(-200).map(messageHtml).join("") : `<div class="org-empty">还没有消息。发第一条，或让另一个标签页发一条。</div>`}
+        </div>
+        <div id="org-msg-reply" class="${reply ? "on" : ""}">
+          ${reply ? `回复 ${esc(userName(reply.senderId))}：${esc(reply.text.slice(0, 60))} <button class="org-btn" data-act="cancel-reply" style="margin-left:6px">取消</button>` : ""}
+        </div>
+        <div class="org-composer">
+          <textarea id="org-msg-input" placeholder="发消息… Enter 发送，Shift+Enter 换行"></textarea>
+          <button class="org-btn" data-act="send-msg">发送</button>
+        </div>
+      </section>
+    </div>`;
+  }
+
+  function viewFiles() {
+    const files = (state.files || []).filter((f) => {
+      const q = fileFilter.toLowerCase();
+      return !q || f.name.toLowerCase().includes(q) || (f.tags || []).join(" ").toLowerCase().includes(q);
+    }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    return `<div class="org-panel">
+      <h3>文件仓库</h3>
+      <div class="org-form-row">
+        <input id="org-file-tags" placeholder="标签，例如：赞助/报销/物料">
+        <select id="org-file-vis">
+          <option value="org">全员可见</option>
+          <option value="department">部门可见</option>
+          <option value="members">指定成员</option>
+        </select>
+        <button class="org-btn" data-act="upload-file">上传文件</button>
+      </div>
+      <p class="org-muted">本地演示版文件存在 IndexedDB，元数据在本机快照；同名文件会自动保留旧版本。</p>
+      <div class="org-form-row">
+        <input id="org-file-search" value="${esc(fileFilter)}" placeholder="搜索文件名/标签…">
+      </div>
+      <div class="org-file-list">
+        ${files.length ? files.map((f) => `<div class="org-file-row">
+          <span class="grow"><b>${esc(f.name)}</b>${f.version > 1 ? `<span class="org-badge">v${f.version}</span>` : ""}
+            <span class="meta"> · ${formatSize(f.size)} · ${esc(f.visibility?.scope || "org")} · ${new Date(f.createdAt).toLocaleDateString("zh-CN")}</span>
+            ${(f.tags || []).map((t) => `<span class="org-file-tag">${esc(t)}</span>`).join("")}
+          </span>
+          <button class="org-btn" data-act="preview-file" data-id="${f.id}">预览</button>
+          <button class="org-btn" data-act="download-file" data-id="${f.id}">下载</button>
+          <button class="org-btn danger" data-act="del-file" data-id="${f.id}">删除</button>
+        </div>`).join("") : `<div class="org-empty">仓库还是空的。上传一个文件试试。</div>`}
+      </div>
+    </div>`;
+  }
+
+  function formatSize(n) {
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+    return (n / 1024 / 1024).toFixed(1) + " MB";
+  }
+
+  function sendMessage() {
+    const input = $("org-msg-input");
+    const text = (input?.value || "").trim();
+    if (!text) return;
+    ensureChannel();
+    const msg = {
+      id: uid("msg"), channelId: selectedChannel, senderId: currentUser().id,
+      text, replyToId: msgReplyTo, mentions: [], attachments: [],
+      source: "user", pinned: false, createdAt: now(), editedAt: null, deletedAt: null
+    };
+    state.messages.push(msg);
+    msgReplyTo = null;
+    msgSearch = "";
+    save(); render();
+    setTimeout(() => { const l = $("org-msg-list"); if (l) l.scrollTop = l.scrollHeight; }, 0);
+  }
+
+  function addChannel() {
+    const name = (prompt("频道名称", "新频道") || "").trim();
+    if (!name) return;
+    const id = uid("ch");
+    state.channels.push({
+      id, name, type: "public", visibility: "org", readOnly: false,
+      memberIds: [], pinnedMessageIds: [], createdAt: now()
+    });
+    selectedChannel = id;
+    save(); render();
+  }
+
+  function ensureInboxGoal() {
+    let goal = state.goals.find((g) => g.title === "收件箱");
+    if (!goal) {
+      goal = {
+        id: uid("goal"), title: "收件箱", description: "由聊天消息自动转入",
+        ownerId: currentUser().id, departmentIds: [], memberIds: [],
+        startAt: now(), dueAt: null, milestones: [], status: "active",
+        createdAt: now(), updatedAt: now()
+      };
+      state.goals.push(goal);
+    }
+    return goal;
+  }
+
+  function messageToTask(msg) {
+    const goal = ensureInboxGoal();
+    state.tasks.push({
+      id: uid("task"), goalId: goal.id,
+      title: msg.text.slice(0, 40) || "聊天任务",
+      description: `${userName(msg.senderId)}：${msg.text}`,
+      assigneeIds: [currentUser().id], priority: "normal", dueAt: null,
+      status: "todo", attachments: msg.attachments || [], nebulaRef: null,
+      createdBy: currentUser().id, createdAt: now(), updatedAt: now(), completedAt: null
+    });
+    save(); alert("已转为“收件箱”下的任务");
+  }
+
+  async function messageToFile(msg) {
+    const id = uid("file");
+    const text = `# ${msg.text.slice(0, 40)}\n\n${msg.text}\n\n来源：${userName(msg.senderId)} ${new Date(msg.createdAt).toLocaleString("zh-CN")}`;
+    const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+    try {
+      await idbPut(id, blob);
+    } catch (e) {
+      alert("浏览器不支持本地文件存储");
+      return;
+    }
+    state.files.push({
+      id, name: "聊天消息-" + id.slice(-5) + ".md", storageKey: "idb://" + id,
+      mime: "text/markdown", size: blob.size, version: 1, previousVersionId: null,
+      ownerId: currentUser().id, visibility: { scope: "org", ids: [] },
+      tags: ["聊天沉淀"], createdAt: now()
+    });
+    save(); alert("已存入文件仓库");
+  }
+
+  function messageToNebula(msg) {
+    const nebula = window.NEBULA;
+    if (!nebula || !nebula.DATA) { alert("个人星云还没准备好"); return; }
+    const subs = (nebula.DATA.nodes || []).filter((n) => n.kind === "sub");
+    const target = subs.find((n) => n.t === "记忆") || subs[0];
+    if (!target) { alert("个人星云里还没有副星团"); return; }
+    if (!confirm(`作为一颗星放进“${target.t}”？页面会刷新。`)) return;
+    nebula.addImportedFiles([{
+      name: "群像消息.md",
+      text: `# 群像消息\n\n${msg.text}`
+    }], target.i);
+  }
+
+  // ---------------- IndexedDB ----------------
+  let dbPromise = null;
+  function openFileDb() {
+    if (!window.indexedDB) return Promise.reject(new Error("no indexedDB"));
+    if (!dbPromise) {
+      dbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open("nebula.org.files", 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains("files")) req.result.createObjectStore("files");
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    return dbPromise;
+  }
+  async function idbPut(id, blob) {
+    const db = await openFileDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("files", "readwrite");
+      tx.objectStore("files").put(blob, id);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  async function idbGet(id) {
+    const db = await openFileDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("files", "readonly");
+      const req = tx.objectStore("files").get(id);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function idbDel(id) {
+    const db = await openFileDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("files", "readwrite");
+      tx.objectStore("files").delete(id);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function uploadFiles() {
+    const input = $("org-file-input");
+    const files = Array.from(input.files || []);
+    if (!files.length) return;
+    const tags = ($("org-file-tags")?.value || "").split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+    const scope = $("org-file-vis")?.value || "org";
+    for (const raw of files) {
+      const old = state.files.filter((f) => f.name === raw.name).sort((a, b) => b.version - a.version)[0];
+      const id = uid("file");
+      try { await idbPut(id, raw); } catch (e) { alert("文件存储失败"); break; }
+      state.files.push({
+        id, name: raw.name, storageKey: "idb://" + id, mime: raw.type || "application/octet-stream",
+        size: raw.size, version: old ? old.version + 1 : 1, previousVersionId: old ? old.id : null,
+        ownerId: currentUser().id, visibility: { scope, ids: [] },
+        tags, createdAt: now()
+      });
+    }
+    input.value = "";
+    save(); render();
+  }
+
+  async function previewFile(id) {
+    const f = state.files.find((x) => x.id === id);
+    if (!f) return;
+    let blob = null;
+    try { blob = await idbGet(id); } catch (e) {}
+    if (!blob) { alert("找不到文件内容（可能已被清理）"); return; }
+    if (currentFileUrl) URL.revokeObjectURL(currentFileUrl);
+    currentFileUrl = URL.createObjectURL(blob);
+    $("org-file-title").textContent = f.name;
+    const body = $("org-file-body");
+    if (f.mime.startsWith("image/")) {
+      body.innerHTML = `<img src="${currentFileUrl}" alt="">`;
+    } else if (f.mime === "application/pdf") {
+      body.innerHTML = `<iframe src="${currentFileUrl}"></iframe>`;
+    } else if (f.mime.startsWith("text/") || /\.(md|txt|csv|json)$/i.test(f.name)) {
+      const text = await blob.text();
+      body.innerHTML = `<pre>${esc(text.slice(0, 20000))}</pre>`;
+    } else {
+      body.innerHTML = `<p class="org-muted">这个类型不能内嵌预览。</p><p><a href="${currentFileUrl}" download="${esc(f.name)}">下载文件</a></p>`;
+    }
+    document.body.classList.add("org-file-open");
+  }
+
+  function closeFilePreview() {
+    document.body.classList.remove("org-file-open");
+    $("org-file-body").innerHTML = "";
+    if (currentFileUrl) {
+      URL.revokeObjectURL(currentFileUrl);
+      currentFileUrl = null;
+    }
+  }
+
+  async function downloadFile(id) {
+    const f = state.files.find((x) => x.id === id);
+    if (!f) return;
+    let blob = null;
+    try { blob = await idbGet(id); } catch (e) {}
+    if (!blob) { alert("找不到文件内容"); return; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  async function deleteFile(id) {
+    if (!confirm("删除这个文件？历史版本不会自动删除。")) return;
+    state.files = state.files.filter((f) => f.id !== id);
+    try { await idbDel(id); } catch (e) {}
+    save(); render();
+  }
+
+  document.getElementById("org-main").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    const act = btn.dataset.act;
+    const id = btn.dataset.id;
+    if (act === "select-channel") { selectedChannel = id; msgReplyTo = null; render(); }
+    else if (act === "add-channel") addChannel();
+    else if (act === "send-msg") sendMessage();
+    else if (act === "reply") { msgReplyTo = id; render(); }
+    else if (act === "cancel-reply") { msgReplyTo = null; render(); }
+    else if (act === "pin") {
+      const m = state.messages.find((x) => x.id === id);
+      if (m) { m.pinned = !m.pinned; save(); render(); }
+    } else if (act === "to-task") {
+      const m = state.messages.find((x) => x.id === id);
+      if (m) messageToTask(m);
+    } else if (act === "to-file") {
+      const m = state.messages.find((x) => x.id === id);
+      if (m) await messageToFile(m);
+    } else if (act === "to-nebula") {
+      const m = state.messages.find((x) => x.id === id);
+      if (m) messageToNebula(m);
+    } else if (act === "upload-file") {
+      $("org-file-input").click();
+    } else if (act === "preview-file") {
+      await previewFile(id);
+    } else if (act === "download-file") {
+      await downloadFile(id);
+    } else if (act === "del-file") {
+      await deleteFile(id);
+    }
+  });
+
+  document.getElementById("org-main").addEventListener("input", (e) => {
+    if (e.target.id === "org-msg-search") {
+      msgSearch = e.target.value;
+      const v = msgSearch;
+      render();
+      const el = $("org-msg-search");
+      if (el) { el.focus(); el.setSelectionRange(v.length, v.length); }
+    } else if (e.target.id === "org-file-search") {
+      fileFilter = e.target.value;
+      const v = fileFilter;
+      render();
+      const el = $("org-file-search");
+      if (el) { el.focus(); el.setSelectionRange(v.length, v.length); }
+    }
+  });
+
+  document.getElementById("org-main").addEventListener("keydown", (e) => {
+    if (e.target.id === "org-msg-input" && e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  document.getElementById("org-file-input").addEventListener("change", uploadFiles);
+  document.getElementById("org-file-close").addEventListener("click", closeFilePreview);
+  document.getElementById("org-file-back").addEventListener("click", closeFilePreview);
 
   window.NEBULA_ORG = {
     setOrgMode,

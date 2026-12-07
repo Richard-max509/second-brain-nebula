@@ -1,11 +1,12 @@
 # 架构文档
 
-当前处于 **Stage 2：组织工作台**。
+当前处于 **Stage 3：频道聊天与文件仓库（本地版）**。
 
 - [统一数据模型](data-model.md)
 - [存储接口层](storage-interface.md)
 - [Stage 1 报告](stage-1-report.md)
 - [Stage 2 报告](stage-2-report.md)
+- [Stage 3 报告](stage-3-report.md)
 
 代码：
 
