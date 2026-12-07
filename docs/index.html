@@ -228,6 +228,187 @@
     border-radius: 7px; color: var(--ink); font-size: 12.5px; font-family: inherit;
   }
 
+  /* ==================================================================
+     群像大脑（本地演示版）
+     ================================================================== */
+  #bottom-nav {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+    display: flex; gap: 4px; padding: 5px; z-index: 60;
+    background: rgba(9, 14, 27, .9); border: 1px solid var(--line);
+    border-radius: 12px; backdrop-filter: blur(16px);
+    box-shadow: 0 12px 40px rgba(0,0,0,.5);
+  }
+  #bottom-nav button {
+    border: 0; background: transparent; color: #7f92b2; font: inherit;
+    font-size: 11.5px; letter-spacing: .1em; padding: 8px 18px;
+    border-radius: 8px; cursor: pointer; transition: background .15s, color .15s;
+  }
+  #bottom-nav button.active { background: rgba(127,212,255,.14); color: #dff5ff; }
+
+  body.group-mode #gl, body.group-mode #labels, body.group-mode #brand,
+  body.group-mode #search-wrap, body.group-mode #toolbar, body.group-mode #legend,
+  body.group-mode #hint, body.group-mode #panel { display: none !important; }
+
+  #group-view {
+    position: fixed; inset: 0; z-index: 30; display: none;
+    flex-direction: column; gap: 12px;
+    padding: 68px 16px 142px; background:
+      radial-gradient(ellipse at 50% 0%, rgba(30,56,100,.28), transparent 55%),
+      #04060d;
+  }
+  body.group-mode #group-view { display: flex; }
+
+  #member-bar {
+    position: fixed; top: 0; left: 0; right: 0; height: 58px; z-index: 35;
+    display: flex; align-items: center; gap: 12px; padding: 0 18px;
+    background: rgba(7,11,21,.92); border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(16px);
+  }
+  #member-bar .room-meta { flex: none; min-width: 150px; }
+  #member-bar .room-meta .eyebrow { font-size: 8px; margin-bottom: 3px; }
+  #room-code-label { font-size: 13px; letter-spacing: .12em; color: #dceaff; }
+  #member-list { display: flex; align-items: center; gap: 7px; overflow-x: auto; flex: 1; scrollbar-width: thin; }
+  .member {
+    display: flex; align-items: center; gap: 6px; padding: 4px 8px; flex: none;
+    border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.025);
+    font-size: 10.5px; color: #b8c8e2; white-space: nowrap;
+  }
+  .member .avatar {
+    width: 22px; height: 22px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; color: #041018; font-size: 10px; font-weight: 700;
+  }
+  #member-count { flex: none; font-size: 11px; color: #6f84a8; font-variant-numeric: tabular-nums; }
+  #demo-badge {
+    flex: none; font-size: 8.5px; letter-spacing: .1em; color: #ffd28a;
+    border: 1px solid rgba(255,190,100,.28); background: rgba(255,180,80,.08);
+    border-radius: 5px; padding: 3px 6px;
+  }
+  #local-video {
+    display: none; width: 96px; height: 54px; border-radius: 6px;
+    background: #000; object-fit: cover; border: 1px solid var(--line); flex: none;
+  }
+  #local-video.on { display: block; }
+  #member-bar .leave-mini {
+    flex: none; border: 1px solid rgba(255,120,120,.35); background: rgba(255,80,80,.08);
+    color: #ffb3b3; border-radius: 7px; padding: 6px 10px; font-size: 10.5px; cursor: pointer;
+  }
+
+  #group-main {
+    flex: 1; min-height: 0; display: grid;
+    grid-template-columns: minmax(280px, 1fr) 2fr; gap: 12px;
+  }
+  #left-col { min-height: 0; display: grid; grid-template-rows: 1fr 1fr; gap: 12px; }
+  .g-panel {
+    min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+    background: rgba(10,16,29,.78); border: 1px solid var(--line);
+    border-radius: 12px; backdrop-filter: blur(10px);
+  }
+  .g-head {
+    flex: none; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 9px 12px; border-bottom: 1px solid rgba(150,180,255,.1);
+    font-size: 10px; letter-spacing: .16em; color: #8ba6ce;
+  }
+  .g-head span { font-size: 9px; letter-spacing: .04em; color: #566a8c; }
+
+  #share-stage {
+    position: relative; flex: 1; min-height: 0; background: #03050a;
+    display: grid; place-items: center; overflow: hidden;
+  }
+  #share-video { display: none; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #share-video.on { display: block; }
+  #share-placeholder {
+    text-align: center; color: #54688a; font-size: 11px; line-height: 1.9;
+    letter-spacing: .04em; padding: 20px;
+  }
+  #share-placeholder span { font-size: 9.5px; color: #3e4f6a; }
+  #caption-line {
+    position: absolute; left: 12px; right: 12px; bottom: 12px;
+    padding: 7px 10px; border-radius: 6px; background: rgba(0,0,0,.62);
+    color: #e8f5ff; font-size: 12px; line-height: 1.5; text-align: center;
+    display: none; pointer-events: none;
+  }
+  #caption-line.on { display: block; }
+
+  #danmaku-list {
+    flex: 1; overflow-y: auto; padding: 8px 10px; font-size: 11px; line-height: 1.7;
+    color: #b7c8e2; display: flex; flex-direction: column; gap: 5px;
+  }
+  #danmaku-list .dm { word-break: break-word; }
+  #danmaku-list .dm b { color: #7fd4ff; font-weight: 500; margin-right: 5px; }
+  #danmaku-list .dm.sys { color: #5c7194; font-size: 10px; }
+  #danmaku-input-row {
+    flex: none; display: flex; gap: 6px; padding: 8px; border-top: 1px solid rgba(150,180,255,.1);
+  }
+  #danmaku-input {
+    flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 7px;
+    background: rgba(255,255,255,.04); color: var(--ink); padding: 7px 9px;
+    font-size: 11px; outline: none;
+  }
+  #danmaku-send {
+    flex: none; border: 0; border-radius: 7px; background: rgba(127,212,255,.16);
+    color: #c9efff; padding: 7px 11px; font-size: 10.5px; cursor: pointer;
+  }
+
+  #brainstorm-panel { position: relative; }
+  #brainstorm-body { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  #brainstorm-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+  #brainstorm-toolbar {
+    position: absolute; top: 10px; right: 10px; display: flex; gap: 5px; flex-wrap: wrap;
+  }
+  #brainstorm-toolbar button, #group-controls button {
+    border: 1px solid var(--line); background: rgba(9,15,28,.82); color: #a9c2e4;
+    border-radius: 7px; padding: 6px 9px; font: inherit; font-size: 10.5px; cursor: pointer;
+  }
+  #brainstorm-toolbar button:hover, #group-controls button:hover { border-color: rgba(127,212,255,.5); color: #e5f7ff; }
+  #bs-hint {
+    position: absolute; left: 12px; bottom: 10px; font-size: 9.5px; color: #4f6487;
+    letter-spacing: .04em; pointer-events: none;
+  }
+
+  #group-controls {
+    position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%);
+    z-index: 36; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+    padding: 7px; border-radius: 12px; background: rgba(8,13,25,.9);
+    border: 1px solid var(--line); backdrop-filter: blur(14px);
+  }
+  #group-controls button.active {
+    border-color: rgba(127,212,255,.65); color: #dff6ff;
+    background: rgba(127,212,255,.14);
+  }
+  #group-controls button.danger { color: #ffb3b3; border-color: rgba(255,120,120,.3); }
+
+  #group-lobby {
+    position: fixed; inset: 0; z-index: 56; display: none;
+    align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 0%, rgba(30,56,100,.30), transparent 55%), #04060d;
+  }
+  #group-lobby.open { display: flex; }
+  .lobby-card {
+    width: 400px; max-width: calc(100vw - 36px); padding: 24px;
+    border: 1px solid var(--line); border-radius: 14px;
+    background: linear-gradient(180deg, rgba(14,21,38,.98), rgba(7,11,21,.99));
+    box-shadow: 0 30px 100px rgba(0,0,0,.6);
+  }
+  .lobby-card h2 { margin: 4px 0 6px; font-size: 22px; font-weight: 300; letter-spacing: .1em; }
+  .lobby-card p { margin: 0 0 16px; color: #8094b5; font-size: 11.5px; line-height: 1.7; }
+  .lobby-card label { display: block; font-size: 9px; letter-spacing: .14em; color: #6f83a5; margin-top: 12px; }
+  .lobby-card input {
+    width: 100%; margin-top: 5px; padding: 9px 10px; border-radius: 7px;
+    border: 1px solid var(--line); background: rgba(255,255,255,.04);
+    color: var(--ink); font: inherit; font-size: 12.5px; outline: none;
+  }
+  .lobby-card .modal-row { display: flex; gap: 7px; margin-top: 18px; flex-wrap: wrap; }
+  .lobby-card .tool { flex: 1; }
+
+  @media (max-width: 900px) {
+    #group-main { grid-template-columns: 1fr; overflow-y: auto; }
+    #left-col { grid-template-rows: 260px 260px; }
+    #brainstorm-panel { min-height: 420px; }
+    #group-view { overflow-y: auto; padding-bottom: 170px; }
+    #member-bar .room-meta { min-width: 96px; }
+    #local-video { display: none !important; }
+  }
+
   @media (max-width: 760px) {
     #brand h1 { font-size: 20px; }
     #search-wrap { width: 190px; }
@@ -318,6 +499,88 @@
     <button class="tool" id="file-cancel">取消</button>
   </div>
   <p class="modal-sub" id="file-status" style="margin:10px 0 0; min-height:0;"></p>
+</div>
+
+<div id="group-view">
+  <div id="member-bar">
+    <div class="room-meta">
+      <div class="eyebrow">GROUP BRAIN · ROOM</div>
+      <div id="room-code-label">未进入房间</div>
+    </div>
+    <div id="member-list"></div>
+    <div id="member-count">0/20</div>
+    <div id="demo-badge">本地演示</div>
+    <video id="local-video" autoplay muted playsinline></video>
+    <button class="leave-mini" id="btn-leave-room">离开</button>
+  </div>
+
+  <div id="group-main">
+    <div id="left-col">
+      <section class="g-panel" id="share-panel">
+        <div class="g-head">演示屏 <span id="share-status">本机预览 · 未共享</span></div>
+        <div id="share-stage">
+          <video id="share-video" autoplay muted playsinline></video>
+          <div id="share-placeholder">共享屏幕会显示在这里<br><span>演示版：只有本机可见，真实多人需 WebRTC</span></div>
+          <div id="caption-line"></div>
+        </div>
+      </section>
+
+      <section class="g-panel" id="danmaku-panel">
+        <div class="g-head">弹幕 <span id="danmaku-count">0 条</span></div>
+        <div id="danmaku-list"></div>
+        <div id="danmaku-input-row">
+          <input id="danmaku-input" maxlength="80" placeholder="说点什么…" autocomplete="off">
+          <button id="danmaku-send">发送</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="g-panel" id="brainstorm-panel">
+      <div class="g-head">头脑风暴 · 2D 蛛网 <span>点节点选中 · 双击加子分支</span></div>
+      <div id="brainstorm-body">
+        <canvas id="brainstorm-canvas"></canvas>
+        <div id="brainstorm-toolbar">
+          <button id="bs-add-root">＋ 主分支</button>
+          <button id="bs-add-child">＋ 子分支</button>
+          <button id="bs-home">回到中心</button>
+        </div>
+        <div id="bs-hint">中心：核心讨论点</div>
+      </div>
+    </section>
+  </div>
+
+  <div id="group-controls">
+    <button id="btn-mic">麦克风</button>
+    <button id="btn-cam">摄像头</button>
+    <button id="btn-share">共享屏幕</button>
+    <button id="btn-caption">字幕</button>
+    <button id="btn-translate">实时翻译</button>
+    <button id="btn-leave" class="danger">离开房间</button>
+  </div>
+</div>
+
+<div id="bottom-nav">
+  <button id="nav-personal" class="active">个人大脑</button>
+  <button id="nav-group">群像大脑</button>
+</div>
+
+<div id="group-lobby">
+  <div class="lobby-card">
+    <div class="eyebrow">GROUP BRAIN · LOCAL DEMO</div>
+    <h2>群像大脑</h2>
+    <p>创建一个房间，或输入房间号加入。演示版最多 20 人，支持多标签页同步；音视频和屏幕共享只在本机预览。</p>
+    <label>你的名字
+      <input id="lobby-name" maxlength="12" placeholder="例如：小林" autocomplete="off">
+    </label>
+    <label>房间号
+      <input id="lobby-room" maxlength="8" placeholder="留空则创建随机房间" autocomplete="off">
+    </label>
+    <div class="modal-row">
+      <button class="tool primary" id="lobby-create">创建房间</button>
+      <button class="tool" id="lobby-join">加入房间</button>
+      <button class="tool" id="lobby-close">返回个人大脑</button>
+    </div>
+  </div>
 </div>
 
 <div id="hint" class="hud">
@@ -1377,6 +1640,10 @@ window.addEventListener("keydown", (ev) => {
     if (ev.code === "Escape") closeAddModal();
     return;
   }
+  if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA" || ev.target.isContentEditable)) {
+    return;
+  }
+  if (document.body.classList.contains("group-mode")) return;
   if (ev.code === "Space") { ev.preventDefault(); resetView(); }
   if (ev.code === "Escape") closePanel();
 });
@@ -2422,6 +2689,793 @@ requestAnimationFrame((t) => { last = t; frame(t); });
 
 /* 供离屏截图/调试使用 */
 window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph, exportPNG, mergeGraph, addSubcluster, buildAIPlan, addImportedFiles };
+</script>
+<script>
+/* ======================================================================
+   群像大脑 · 本地演示版
+   - 多标签页用 BroadcastChannel 同步成员/弹幕/蛛网
+   - 摄像头、麦克风、屏幕共享只做本机预览
+   - 字幕用浏览器 Web Speech API；实时翻译保留按钮，需接入 API
+   ====================================================================== */
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const MAX_MEMBERS = 20;
+  const CHANNEL = "nebula.group.demo.v1";
+  const COLORS = ["#7fd4ff", "#ff9ecb", "#ffd479", "#9bffcb", "#c9a7ff", "#ffb08a", "#8fb7ff", "#f5f0a0"];
+  const tabId = "m" + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+
+  let roomCode = null;
+  let me = null;
+  let channel = null;
+  let heartbeat = null;
+  const members = new Map();
+  let chat = [];
+  let map = null;
+  let selected = 0;
+  let pan = { x: 0, y: 0 };
+  let zoom = 1;
+  let drag = null;
+  let shareStream = null;
+  let camStream = null;
+  let micStream = null;
+  let captionOn = false;
+  let recognition = null;
+  let translateOn = false;
+  let resizeObs = null;
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+
+  function colorFor(name) {
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return COLORS[h % COLORS.length];
+  }
+
+  function randomCode() {
+    return String(Math.floor(100000 + Math.random() * 900000));
+  }
+
+  function send(obj) {
+    if (!channel || !roomCode || !me) return;
+    try {
+      channel.postMessage(Object.assign({ room: roomCode, from: me.id }, obj));
+    } catch (e) {}
+  }
+
+  // ---------------- 视图切换 ----------------
+  function setGroupMode(on) {
+    if (on) {
+      document.body.classList.add("group-mode");
+      $("nav-group").classList.add("active");
+      $("nav-personal").classList.remove("active");
+      if (roomCode) {
+        $("group-lobby").classList.remove("open");
+        renderMembers();
+        renderChat();
+        renderMap();
+        setTimeout(drawMap, 80);
+      } else {
+        openLobby();
+      }
+    } else {
+      if (roomCode) leaveRoom(false);
+      document.body.classList.remove("group-mode");
+      $("group-lobby").classList.remove("open");
+      $("nav-group").classList.remove("active");
+      $("nav-personal").classList.add("active");
+    }
+  }
+
+  function openLobby() {
+    document.body.classList.add("group-mode");
+    $("nav-group").classList.add("active");
+    $("nav-personal").classList.remove("active");
+    $("group-lobby").classList.add("open");
+    $("lobby-name").value = localStorage.getItem("nebula.group.name") || "";
+    setTimeout(drawMap, 80);
+  }
+
+  // ---------------- 房间 ----------------
+  function joinRoom(code, name) {
+    const clean = (name || "").trim() || "我";
+    if (roomCode) leaveRoom(false);
+
+    roomCode = String(code).trim().toUpperCase();
+    me = { id: tabId, name: clean, color: colorFor(clean) };
+    members.clear();
+    members.set(me.id, Object.assign({}, me, { lastSeen: Date.now() }));
+    chat = [];
+    map = loadMap();
+    selected = 0;
+    pan = { x: 0, y: 0 };
+    zoom = 1;
+    localStorage.setItem("nebula.group.name", clean);
+
+    try {
+      channel = new BroadcastChannel(CHANNEL);
+      channel.onmessage = onGroupMessage;
+    } catch (e) {
+      channel = null;
+    }
+
+    send({ type: "join", member: me });
+    send({ type: "sync-request" });
+    heartbeat = setInterval(() => {
+      send({ type: "hello", member: Object.assign({}, me, { lastSeen: Date.now() }) });
+      cleanupMembers();
+    }, 4000);
+
+    $("room-code-label").textContent = "房间 " + roomCode;
+    $("group-lobby").classList.remove("open");
+    $("lobby-room").value = "";
+    renderMembers();
+    renderChat();
+    renderMap();
+    addSystem("你进入了房间 " + roomCode + "，最多 20 人");
+    setTimeout(drawMap, 80);
+  }
+
+  function leaveRoom(showLobby) {
+    if (channel && me) send({ type: "leave" });
+    if (heartbeat) clearInterval(heartbeat);
+    heartbeat = null;
+    if (channel) {
+      try { channel.close(); } catch (e) {}
+    }
+    channel = null;
+    stopShare();
+    stopCam();
+    stopMic();
+    stopCaption();
+    stopTranslate();
+    members.clear();
+    chat = [];
+    map = null;
+    me = null;
+    roomCode = null;
+    selected = 0;
+    pan = { x: 0, y: 0 };
+    zoom = 1;
+    $("room-code-label").textContent = "未进入房间";
+    $("member-list").innerHTML = "";
+    $("member-count").textContent = "0/20";
+    $("danmaku-list").innerHTML = "";
+    $("danmaku-count").textContent = "0 条";
+    $("bs-hint").textContent = "中心：核心讨论点";
+    const c = $("brainstorm-canvas");
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, c.width, c.height);
+    if (showLobby) openLobby();
+  }
+
+  function onGroupMessage(ev) {
+    const d = ev.data;
+    if (!d || !me || d.room !== roomCode) return;
+    if (d.from === me.id) return;
+
+    if (d.type === "join" && d.member && d.member.id) {
+      if (members.size >= MAX_MEMBERS && !members.has(d.member.id)) {
+        send({ type: "full", to: d.member.id });
+        return;
+      }
+      members.set(d.member.id, Object.assign({}, d.member, { lastSeen: Date.now() }));
+      renderMembers();
+      addSystem(d.member.name + " 加入了房间");
+      send({ type: "hello", member: Object.assign({}, me, { lastSeen: Date.now() }) });
+    } else if (d.type === "hello" && d.member && d.member.id) {
+      members.set(d.member.id, Object.assign({}, d.member, { lastSeen: Date.now() }));
+      renderMembers();
+    } else if (d.type === "leave" && d.member) {
+      if (members.has(d.member.id)) {
+        const name = members.get(d.member.id).name;
+        members.delete(d.member.id);
+        renderMembers();
+        addSystem(name + " 离开了房间");
+      }
+    } else if (d.type === "full" && d.to === me.id) {
+      alert("房间已满 20 人");
+      leaveRoom(false);
+      openLobby();
+    } else if (d.type === "chat" && d.text) {
+      addChat(d.name || "成员", d.text, false);
+    } else if (d.type === "map" && d.map && Array.isArray(d.map.nodes)) {
+      map = d.map;
+      if (!map.nodes.some(n => n.id === selected)) selected = 0;
+      renderMap();
+    } else if (d.type === "sync-request") {
+      send({
+        type: "sync",
+        members: Array.from(members.values()),
+        map: map,
+        chat: chat.slice(-80)
+      });
+    } else if (d.type === "sync") {
+      const onlySystem = chat.every(m => m.sys);
+      if (Array.isArray(d.members)) {
+        for (const m of d.members) {
+          if (m && m.id && m.id !== me.id) {
+            members.set(m.id, Object.assign({}, m, { lastSeen: Date.now() }));
+          }
+        }
+      }
+      if (d.map && Array.isArray(d.map.nodes) && d.map.nodes.length && (chat.length === 0 || onlySystem)) {
+        map = d.map;
+      }
+      if (Array.isArray(d.chat) && d.chat.length && (chat.length === 0 || onlySystem)) {
+        chat = d.chat.slice(-80);
+      }
+      renderMembers();
+      renderChat();
+      renderMap();
+    }
+  }
+
+  function cleanupMembers() {
+    let changed = false;
+    const now = Date.now();
+    for (const [id, m] of members) {
+      if (id !== me.id && now - (m.lastSeen || 0) > 15000) {
+        members.delete(id);
+        changed = true;
+      }
+    }
+    if (changed) renderMembers();
+  }
+
+  function renderMembers() {
+    const list = $("member-list");
+    list.innerHTML = "";
+    for (const m of members.values()) {
+      const el = document.createElement("div");
+      el.className = "member";
+      const av = document.createElement("span");
+      av.className = "avatar";
+      av.style.background = m.color || colorFor(m.name || "?");
+      av.textContent = (m.name || "?").slice(0, 1);
+      const name = document.createElement("span");
+      name.textContent = (m.name || "?") + (m.id === (me && me.id) ? "（我）" : "");
+      el.appendChild(av);
+      el.appendChild(name);
+      list.appendChild(el);
+    }
+    $("member-count").textContent = members.size + "/20";
+  }
+
+  // ---------------- 弹幕 ----------------
+  function addChat(name, text, sys) {
+    chat.push({ name, text, sys: !!sys });
+    if (chat.length > 200) chat.shift();
+    renderChat();
+  }
+
+  function addSystem(text) {
+    addChat("系统", text, true);
+  }
+
+  function renderChat() {
+    const list = $("danmaku-list");
+    list.innerHTML = "";
+    for (const m of chat) {
+      const d = document.createElement("div");
+      d.className = "dm" + (m.sys ? " sys" : "");
+      if (!m.sys) {
+        const b = document.createElement("b");
+        b.textContent = m.name + "：";
+        d.appendChild(b);
+      }
+      d.appendChild(document.createTextNode(m.text));
+      list.appendChild(d);
+    }
+    list.scrollTop = list.scrollHeight;
+    $("danmaku-count").textContent = chat.length + " 条";
+  }
+
+  function sendChat() {
+    const input = $("danmaku-input");
+    const text = input.value.trim();
+    if (!text || !me) return;
+    input.value = "";
+    addChat(me.name, text, false);
+    send({ type: "chat", name: me.name, text });
+  }
+
+  // ---------------- 2D 蛛网 ----------------
+  function defaultMap() {
+    return {
+      version: 0,
+      nextId: 1,
+      nodes: [{ id: 0, parent: -1, text: "核心讨论点" }]
+    };
+  }
+
+  function loadMap() {
+    try {
+      const raw = localStorage.getItem("nebula.group.map." + roomCode);
+      if (raw) {
+        const m = JSON.parse(raw);
+        if (m && Array.isArray(m.nodes) && m.nodes.length) {
+          if (!m.nextId) m.nextId = Math.max.apply(null, m.nodes.map(n => n.id)) + 1;
+          if (!m.version) m.version = 0;
+          return m;
+        }
+      }
+    } catch (e) {}
+    return defaultMap();
+  }
+
+  function saveMap() {
+    if (!map || !roomCode) return;
+    try { localStorage.setItem("nebula.group.map." + roomCode, JSON.stringify(map)); } catch (e) {}
+  }
+
+  function layoutMap() {
+    if (!map || !map.nodes.length) return;
+    const kids = new Map();
+    for (const n of map.nodes) {
+      n._x = 0;
+      n._y = 0;
+      n._depth = 0;
+      if (!kids.has(n.parent)) kids.set(n.parent, []);
+      if (n.parent !== -1) kids.get(n.parent).push(n);
+    }
+    const root = map.nodes.find(n => n.parent === -1) || map.nodes[0];
+    root._x = 0;
+    root._y = 0;
+    root._depth = 0;
+
+    const place = (node, angle, depth) => {
+      const cs = kids.get(node.id) || [];
+      const spread = Math.min(Math.PI * 1.35, (Math.PI * 2) / Math.max(1, cs.length));
+      for (let i = 0; i < cs.length; i++) {
+        const c = cs[i];
+        const a = cs.length === 1 ? angle : angle + (i - (cs.length - 1) / 2) * spread * 0.62;
+        const r = 105 + depth * 74;
+        c._x = Math.cos(a) * r;
+        c._y = Math.sin(a) * r;
+        c._depth = depth;
+        place(c, a, depth + 1);
+      }
+    };
+
+    const roots = kids.get(root.id) || [];
+    for (let i = 0; i < roots.length; i++) {
+      const a = -Math.PI / 2 + i * (Math.PI * 2 / Math.max(1, roots.length));
+      const c = roots[i];
+      c._x = Math.cos(a) * 125;
+      c._y = Math.sin(a) * 125;
+      c._depth = 1;
+      place(c, a, 2);
+    }
+  }
+
+  function bsColor(depth) {
+    return ["#e8f4ff", "#7fd4ff", "#ffd479", "#ff9ecb", "#9bffcb", "#c9a7ff"][depth % 6];
+  }
+
+  function drawMap() {
+    if (!map) return;
+    const canvas = $("brainstorm-canvas");
+    const body = $("brainstorm-body");
+    if (!canvas || !body) return;
+    const rect = body.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.floor(rect.width * dpr);
+    const h = Math.floor(rect.height * dpr);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    // 背景点阵
+    ctx.fillStyle = "rgba(120,160,220,.10)";
+    for (let x = 20; x < rect.width; x += 34) {
+      for (let y = 20; y < rect.height; y += 34) {
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+
+    layoutMap();
+    const byId = new Map(map.nodes.map(n => [n.id, n]));
+    const cx = rect.width / 2 + pan.x;
+    const cy = rect.height / 2 + pan.y;
+    const sx = (n) => cx + n._x * zoom;
+    const sy = (n) => cy + n._y * zoom;
+
+    // 连线
+    for (const n of map.nodes) {
+      if (n.parent === -1) continue;
+      const p = byId.get(n.parent);
+      if (!p) continue;
+      ctx.beginPath();
+      ctx.moveTo(sx(p), sy(p));
+      ctx.lineTo(sx(n), sy(n));
+      ctx.strokeStyle = "rgba(127,212,255,.30)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // 节点
+    for (const n of map.nodes) {
+      const x = sx(n);
+      const y = sy(n);
+      const r = (n.id === 0 ? 18 : 11) * Math.max(0.7, Math.min(1.3, zoom));
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = bsColor(n._depth || 0);
+      ctx.fill();
+      if (n.id === selected) {
+        ctx.beginPath();
+        ctx.arc(x, y, r + 5, 0, Math.PI * 2);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.font = (n.id === 0 ? "600 12px" : "11px") + ' "Segoe UI", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = n.id === 0 ? "#eaf6ff" : "#bcd2ec";
+      const label = n.text.length > 16 ? n.text.slice(0, 16) + "…" : n.text;
+      ctx.fillText(label, x, y + r + 6);
+    }
+
+    const sel = byId.get(selected);
+    $("bs-hint").textContent = sel
+      ? "选中：" + sel.text + " · 双击加子分支"
+      : "中心：核心讨论点";
+  }
+
+  function hitTest(clientX, clientY) {
+    if (!map) return null;
+    const canvas = $("brainstorm-canvas");
+    const rect = canvas.getBoundingClientRect();
+    const mx = clientX - rect.left;
+    const my = clientY - rect.top;
+    const cx = rect.width / 2 + pan.x;
+    const cy = rect.height / 2 + pan.y;
+    for (let i = map.nodes.length - 1; i >= 0; i--) {
+      const n = map.nodes[i];
+      const x = cx + n._x * zoom;
+      const y = cy + n._y * zoom;
+      const r = (n.id === 0 ? 22 : 15) * Math.max(0.7, Math.min(1.3, zoom));
+      if ((mx - x) * (mx - x) + (my - y) * (my - y) <= r * r) return n;
+    }
+    return null;
+  }
+
+  function renderMap() {
+    layoutMap();
+    drawMap();
+  }
+
+  function addBsNode(parentId, text) {
+    if (!map || !text) return;
+    const parent = map.nodes.some(n => n.id === parentId) ? parentId : 0;
+    const node = {
+      id: map.nextId++,
+      parent,
+      text: String(text).slice(0, 30)
+    };
+    map.nodes.push(node);
+    map.version++;
+    selected = node.id;
+    saveMap();
+    renderMap();
+    send({ type: "map", map: map });
+  }
+
+  function promptAdd(parentId) {
+    const text = prompt(parentId === 0 ? "主分支名称" : "子分支名称", "");
+    if (text && text.trim()) addBsNode(parentId, text.trim());
+  }
+
+  // ---------------- 音视频（本机预览） ----------------
+  function mediaAvailable() {
+    return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext;
+  }
+
+  function mediaHint() {
+    alert("浏览器不允许在 file:// 下访问摄像头/屏幕。\n请用 localhost 或 HTTPS 打开：\n\npython -m http.server 8000\n然后访问 http://localhost:8000/dist/nebula.html");
+  }
+
+  async function toggleCam() {
+    if (camStream) { stopCam(); return; }
+    if (!mediaAvailable()) { mediaHint(); return; }
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: true });
+      const v = $("local-video");
+      v.srcObject = camStream;
+      v.classList.add("on");
+      $("btn-cam").classList.add("active");
+    } catch (e) {
+      alert("摄像头打开失败：请允许权限，并确认页面是 localhost/HTTPS。");
+    }
+  }
+
+  function stopCam() {
+    if (camStream) {
+      for (const t of camStream.getTracks()) t.stop();
+      camStream = null;
+    }
+    const v = $("local-video");
+    v.srcObject = null;
+    v.classList.remove("on");
+    $("btn-cam").classList.remove("active");
+  }
+
+  async function toggleMic() {
+    if (micStream) { stopMic(); return; }
+    if (!mediaAvailable()) { mediaHint(); return; }
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      $("btn-mic").classList.add("active");
+    } catch (e) {
+      alert("麦克风打开失败：请允许权限。");
+    }
+  }
+
+  function stopMic() {
+    if (micStream) {
+      for (const t of micStream.getTracks()) t.stop();
+      micStream = null;
+    }
+    $("btn-mic").classList.remove("active");
+  }
+
+  async function toggleShare() {
+    if (shareStream) { stopShare(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { mediaHint(); return; }
+    if (!window.isSecureContext) { mediaHint(); return; }
+    try {
+      shareStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      const v = $("share-video");
+      v.srcObject = shareStream;
+      v.classList.add("on");
+      $("share-placeholder").style.display = "none";
+      $("share-status").textContent = "本机共享中 · 仅自己可见";
+      $("btn-share").classList.add("active");
+      const track = shareStream.getVideoTracks()[0];
+      if (track) track.onended = stopShare;
+    } catch (e) {
+      // 用户取消不提示
+    }
+  }
+
+  function stopShare() {
+    if (shareStream) {
+      for (const t of shareStream.getTracks()) t.stop();
+      shareStream = null;
+    }
+    const v = $("share-video");
+    if (v) {
+      v.srcObject = null;
+      v.classList.remove("on");
+    }
+    if ($("share-placeholder")) $("share-placeholder").style.display = "block";
+    if ($("share-status")) $("share-status").textContent = "本机预览 · 未共享";
+    if ($("btn-share")) $("btn-share").classList.remove("active");
+  }
+
+  // ---------------- 字幕 / 翻译 ----------------
+  function toggleCaption() {
+    if (captionOn) { stopCaption(); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      alert("当前浏览器不支持语音识别，请用 Chrome/Edge。");
+      return;
+    }
+    if (!window.isSecureContext) {
+      alert("字幕需要 localhost 或 HTTPS 才能使用麦克风。");
+      return;
+    }
+    recognition = new SR();
+    recognition.lang = "zh-CN";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.onresult = (e) => {
+      let text = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        text += e.results[i][0].transcript;
+      }
+      text = text.trim();
+      const line = $("caption-line");
+      line.classList.add("on");
+      line.textContent = text || "正在听…";
+    };
+    recognition.onerror = (e) => {
+      addSystem("字幕错误：" + (e.error || "unknown"));
+      stopCaption();
+    };
+    recognition.onend = () => {
+      if (captionOn) {
+        setTimeout(() => {
+          if (captionOn && recognition) {
+            try { recognition.start(); } catch (e) {}
+          }
+        }, 250);
+      }
+    };
+    try {
+      recognition.start();
+      captionOn = true;
+      $("btn-caption").classList.add("active");
+      $("caption-line").classList.add("on");
+      $("caption-line").textContent = "正在听…";
+    } catch (e) {
+      alert("字幕启动失败：" + e.message);
+    }
+  }
+
+  function stopCaption() {
+    captionOn = false;
+    if (recognition) {
+      recognition.onend = null;
+      try { recognition.stop(); } catch (e) {}
+      recognition = null;
+    }
+    $("btn-caption").classList.remove("active");
+    $("caption-line").classList.remove("on");
+    $("caption-line").textContent = "";
+  }
+
+  function stopTranslate() {
+    translateOn = false;
+    $("btn-translate").classList.remove("active");
+    if (!captionOn) {
+      $("caption-line").classList.remove("on");
+      $("caption-line").textContent = "";
+    }
+  }
+
+  function toggleTranslate() {
+    if (translateOn) { stopTranslate(); return; }
+    translateOn = true;
+    $("btn-translate").classList.add("active");
+    $("caption-line").classList.add("on");
+    $("caption-line").textContent = "实时翻译 · 演示按钮（需接入翻译 API）";
+    addSystem("实时翻译：演示版保留按钮，接入 DeepL/OpenAI 等 API 后才能真翻译。");
+    setTimeout(() => {
+      if (translateOn && !captionOn) {
+        $("caption-line").classList.remove("on");
+        $("caption-line").textContent = "";
+      }
+    }, 4500);
+  }
+
+  // ---------------- 画布交互 ----------------
+  function initCanvas() {
+    const canvas = $("brainstorm-canvas");
+    if (!canvas) return;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const n = hitTest(e.clientX, e.clientY);
+      if (n) {
+        selected = n.id;
+        renderMap();
+        return;
+      }
+      drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      pan.x = drag.px + (e.clientX - drag.x);
+      pan.y = drag.py + (e.clientY - drag.y);
+      drawMap();
+    });
+
+    canvas.addEventListener("pointerup", () => { drag = null; });
+    canvas.addEventListener("pointercancel", () => { drag = null; });
+
+    canvas.addEventListener("dblclick", (e) => {
+      const n = hitTest(e.clientX, e.clientY);
+      if (n) {
+        selected = n.id;
+        promptAdd(n.id);
+      } else {
+        promptAdd(0);
+      }
+    });
+
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const cx = rect.width / 2 + pan.x;
+      const cy = rect.height / 2 + pan.y;
+      const wx = (mx - cx) / zoom;
+      const wy = (my - cy) / zoom;
+      zoom = Math.max(0.45, Math.min(2.4, zoom * (e.deltaY < 0 ? 1.1 : 0.9)));
+      pan.x = mx - rect.width / 2 - wx * zoom;
+      pan.y = my - rect.height / 2 - wy * zoom;
+      drawMap();
+    }, { passive: false });
+
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    if (window.ResizeObserver) {
+      resizeObs = new ResizeObserver(() => drawMap());
+      resizeObs.observe($("brainstorm-body"));
+    }
+  }
+
+  // ---------------- 事件 ----------------
+  function leaveToLobby() {
+    leaveRoom(false);
+    openLobby();
+  }
+
+  $("nav-personal").addEventListener("click", () => setGroupMode(false));
+  $("nav-group").addEventListener("click", () => setGroupMode(true));
+  $("lobby-create").addEventListener("click", () => {
+    const name = $("lobby-name").value.trim();
+    if (!name) { alert("先填一个名字"); return; }
+    joinRoom(randomCode(), name);
+  });
+  $("lobby-join").addEventListener("click", () => {
+    const name = $("lobby-name").value.trim();
+    const code = $("lobby-room").value.trim();
+    if (!name) { alert("先填一个名字"); return; }
+    if (!code) { alert("输入房间号，或点“创建房间”"); return; }
+    joinRoom(code, name);
+  });
+  $("lobby-close").addEventListener("click", () => setGroupMode(false));
+  $("btn-leave-room").addEventListener("click", leaveToLobby);
+  $("btn-leave").addEventListener("click", leaveToLobby);
+
+  $("danmaku-send").addEventListener("click", sendChat);
+  $("danmaku-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") sendChat();
+  });
+
+  $("btn-mic").addEventListener("click", toggleMic);
+  $("btn-cam").addEventListener("click", toggleCam);
+  $("btn-share").addEventListener("click", toggleShare);
+  $("btn-caption").addEventListener("click", toggleCaption);
+  $("btn-translate").addEventListener("click", toggleTranslate);
+
+  $("bs-add-root").addEventListener("click", () => promptAdd(0));
+  $("bs-add-child").addEventListener("click", () => promptAdd(selected || 0));
+  $("bs-home").addEventListener("click", () => {
+    pan = { x: 0, y: 0 };
+    zoom = 1;
+    drawMap();
+  });
+
+  initCanvas();
+  window.addEventListener("resize", () => drawMap());
+  window.addEventListener("beforeunload", () => {
+    if (roomCode) {
+      send({ type: "leave" });
+      if (channel) {
+        try { channel.close(); } catch (e) {}
+      }
+    }
+  });
+
+  window.NEBULA_GROUP = {
+    setGroupMode,
+    joinRoom,
+    addBsNode,
+    leaveRoom,
+    getState: () => ({
+      room: roomCode,
+      me,
+      members: Array.from(members.values()),
+      chat,
+      map
+    })
+  };
+})();
 </script>
 </body>
 </html>
