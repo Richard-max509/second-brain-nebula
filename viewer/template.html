@@ -397,8 +397,35 @@
     border: 1px solid var(--line); background: rgba(255,255,255,.04);
     color: var(--ink); font: inherit; font-size: 12.5px; outline: none;
   }
+  .lobby-card select {
+    width: 100%; margin-top: 5px; padding: 9px 10px; border-radius: 7px;
+    border: 1px solid var(--line); background: rgba(255,255,255,.04);
+    color: var(--ink); font: inherit; font-size: 12.5px; outline: none;
+  }
   .lobby-card .modal-row { display: flex; gap: 7px; margin-top: 18px; flex-wrap: wrap; }
   .lobby-card .tool { flex: 1; }
+
+  #end-back {
+    position: fixed; inset: 0; z-index: 61; display: none;
+    background: rgba(2,4,10,.72);
+  }
+  body.end-open #end-back { display: block; }
+  #end-modal {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    z-index: 62; display: none; width: 420px; max-width: calc(100vw - 36px);
+    padding: 22px; border: 1px solid var(--line); border-radius: 14px;
+    background: linear-gradient(180deg, rgba(14,21,38,.99), rgba(7,11,21,.99));
+    box-shadow: 0 30px 100px rgba(0,0,0,.65);
+  }
+  body.end-open #end-modal { display: block; }
+  #end-modal h3 { margin: 0 0 6px; font-size: 16px; font-weight: 500; }
+  #end-modal p { margin: 0 0 10px; color: #8094b5; font-size: 11.5px; line-height: 1.7; }
+  #end-modal label {
+    display: flex; align-items: center; gap: 8px; margin-top: 9px;
+    font-size: 12px; color: #c4d6ef; cursor: pointer;
+  }
+  #end-modal input[type=checkbox] { accent-color: #7fd4ff; width: 15px; height: 15px; }
+  #end-modal .modal-row { display: flex; justify-content: flex-end; gap: 7px; margin-top: 18px; }
 
   @media (max-width: 900px) {
     #group-main { grid-template-columns: 1fr; overflow-y: auto; }
@@ -508,7 +535,7 @@
       <div id="room-code-label">未进入房间</div>
     </div>
     <div id="member-list"></div>
-    <div id="member-count">0/20</div>
+    <div id="member-count">0/30</div>
     <div id="demo-badge">本地演示</div>
     <video id="local-video" autoplay muted playsinline></video>
     <button class="leave-mini" id="btn-leave-room">离开</button>
@@ -568,18 +595,39 @@
   <div class="lobby-card">
     <div class="eyebrow">GROUP BRAIN · LOCAL DEMO</div>
     <h2>群像大脑</h2>
-    <p>创建一个房间，或输入房间号加入。演示版最多 20 人，支持多标签页同步；音视频和屏幕共享只在本机预览。</p>
+    <p>创建一个房间，或输入房间号加入。人数上限可选 20 / 30 / 50（演示值）；真实稳定人数由部署和网络决定。音视频和屏幕共享目前只在本机预览。</p>
     <label>你的名字
       <input id="lobby-name" maxlength="12" placeholder="例如：小林" autocomplete="off">
     </label>
     <label>房间号
       <input id="lobby-room" maxlength="8" placeholder="留空则创建随机房间" autocomplete="off">
     </label>
+    <label>人数上限（演示）
+      <select id="lobby-cap">
+        <option value="20">20 人</option>
+        <option value="30" selected>30 人 · 推荐</option>
+        <option value="50">50 人</option>
+      </select>
+    </label>
     <div class="modal-row">
       <button class="tool primary" id="lobby-create">创建房间</button>
       <button class="tool" id="lobby-join">加入房间</button>
       <button class="tool" id="lobby-close">返回个人大脑</button>
     </div>
+  </div>
+</div>
+
+<div id="end-back"></div>
+<div id="end-modal">
+  <h3>结束会议</h3>
+  <p>要把这次讨论的整张蛛网图保存下来吗？可以多选，也可以直接离开。</p>
+  <label><input type="checkbox" id="end-png" checked> PNG 图片（适合放 PPT / 群聊）</label>
+  <label><input type="checkbox" id="end-json" checked> JSON（以后可以再导入）</label>
+  <label><input type="checkbox" id="end-md" checked> Markdown 大纲（适合发给 AI / 归档）</label>
+  <div class="modal-row">
+    <button class="tool" id="end-cancel">取消</button>
+    <button class="tool" id="end-leave">直接离开</button>
+    <button class="tool primary" id="end-save">保存并离开</button>
   </div>
 </div>
 
@@ -2701,7 +2749,8 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const MAX_MEMBERS = 20;
+  const DEFAULT_CAP = 30;
+  let roomCap = DEFAULT_CAP;
   const CHANNEL = "nebula.group.demo.v1";
   const COLORS = ["#7fd4ff", "#ff9ecb", "#ffd479", "#9bffcb", "#c9a7ff", "#ffb08a", "#8fb7ff", "#f5f0a0"];
   const tabId = "m" + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
@@ -2742,7 +2791,7 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
   function send(obj) {
     if (!channel || !roomCode || !me) return;
     try {
-      channel.postMessage(Object.assign({ room: roomCode, from: me.id }, obj));
+      channel.postMessage(Object.assign({ room: roomCode, from: me.id, cap: roomCap }, obj));
     } catch (e) {}
   }
 
@@ -2780,11 +2829,12 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
   }
 
   // ---------------- 房间 ----------------
-  function joinRoom(code, name) {
+  function joinRoom(code, name, cap) {
     const clean = (name || "").trim() || "我";
     if (roomCode) leaveRoom(false);
 
     roomCode = String(code).trim().toUpperCase();
+    roomCap = Math.max(2, Math.min(100, Number(cap) || DEFAULT_CAP));
     me = { id: tabId, name: clean, color: colorFor(clean) };
     members.clear();
     members.set(me.id, Object.assign({}, me, { lastSeen: Date.now() }));
@@ -2815,7 +2865,7 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
     renderMembers();
     renderChat();
     renderMap();
-    addSystem("你进入了房间 " + roomCode + "，最多 20 人");
+    addSystem("你进入了房间 " + roomCode + "，人数上限 " + roomCap);
     setTimeout(drawMap, 80);
   }
 
@@ -2837,12 +2887,13 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
     map = null;
     me = null;
     roomCode = null;
+    roomCap = DEFAULT_CAP;
     selected = 0;
     pan = { x: 0, y: 0 };
     zoom = 1;
     $("room-code-label").textContent = "未进入房间";
     $("member-list").innerHTML = "";
-    $("member-count").textContent = "0/20";
+    $("member-count").textContent = "0/" + DEFAULT_CAP;
     $("danmaku-list").innerHTML = "";
     $("danmaku-count").textContent = "0 条";
     $("bs-hint").textContent = "中心：核心讨论点";
@@ -2858,7 +2909,7 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
     if (d.from === me.id) return;
 
     if (d.type === "join" && d.member && d.member.id) {
-      if (members.size >= MAX_MEMBERS && !members.has(d.member.id)) {
+      if (members.size >= roomCap && !members.has(d.member.id)) {
         send({ type: "full", to: d.member.id });
         return;
       }
@@ -2867,6 +2918,7 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
       addSystem(d.member.name + " 加入了房间");
       send({ type: "hello", member: Object.assign({}, me, { lastSeen: Date.now() }) });
     } else if (d.type === "hello" && d.member && d.member.id) {
+      if (d.cap) roomCap = Math.max(2, Math.min(100, Number(d.cap) || DEFAULT_CAP));
       members.set(d.member.id, Object.assign({}, d.member, { lastSeen: Date.now() }));
       renderMembers();
     } else if (d.type === "leave" && d.member) {
@@ -2894,6 +2946,7 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
         chat: chat.slice(-80)
       });
     } else if (d.type === "sync") {
+      if (d.cap) roomCap = Math.max(2, Math.min(100, Number(d.cap) || DEFAULT_CAP));
       const onlySystem = chat.every(m => m.sys);
       if (Array.isArray(d.members)) {
         for (const m of d.members) {
@@ -2942,7 +2995,7 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
       el.appendChild(name);
       list.appendChild(el);
     }
-    $("member-count").textContent = members.size + "/20";
+    $("member-count").textContent = members.size + "/" + roomCap;
   }
 
   // ---------------- 弹幕 ----------------
@@ -3408,25 +3461,188 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
     }
   }
 
-  // ---------------- 事件 ----------------
-  function leaveToLobby() {
+  // ---------------- 结束会议 / 导出蛛网 ----------------
+  function saveBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  function closeEndModal() {
+    document.body.classList.remove("end-open");
+  }
+
+  function openEndModal() {
+    if (!roomCode) return;
+    if (!map || !map.nodes.length) {
+      alert("还没有蛛网图");
+      return;
+    }
+    document.body.classList.add("end-open");
+  }
+
+  function finishLeave() {
+    closeEndModal();
     leaveRoom(false);
     openLobby();
   }
 
+  function exportSpiderJSON() {
+    if (!map) return;
+    saveBlob(new Blob([JSON.stringify(map, null, 2)], {
+      type: "application/json;charset=utf-8"
+    }), "nebula-spider-" + roomCode + ".json");
+  }
+
+  function spiderMarkdown() {
+    if (!map) return "";
+    const byParent = new Map();
+    for (const n of map.nodes) {
+      if (!byParent.has(n.parent)) byParent.set(n.parent, []);
+      byParent.get(n.parent).push(n);
+    }
+    const root = map.nodes.find(n => n.parent === -1) || map.nodes[0];
+    const lines = [
+      "# 群像大脑 · 蛛网图",
+      "",
+      "- 房间：" + roomCode,
+      "- 导出：" + new Date().toLocaleString("zh-CN"),
+      ""
+    ];
+    const walk = (node, depth) => {
+      lines.push("  ".repeat(depth) + "- " + node.text);
+      const kids = byParent.get(node.id) || [];
+      for (const k of kids) walk(k, depth + 1);
+    };
+    if (root) walk(root, 0);
+    return lines.join("\n");
+  }
+
+  function exportSpiderMarkdown() {
+    const md = spiderMarkdown();
+    if (!md) return;
+    saveBlob(new Blob([md], { type: "text/markdown;charset=utf-8" }),
+      "nebula-spider-" + roomCode + ".md");
+  }
+
+  function exportSpiderPNG() {
+    if (!map || !map.nodes.length) return;
+    layoutMap();
+
+    const W = 1600, H = 1000, pad = 100;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const n of map.nodes) {
+      if (n._x < minX) minX = n._x;
+      if (n._x > maxX) maxX = n._x;
+      if (n._y < minY) minY = n._y;
+      if (n._y > maxY) maxY = n._y;
+    }
+    const spanX = Math.max(1, maxX - minX);
+    const spanY = Math.max(1, maxY - minY);
+    const scale = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanY, 2.2);
+    const ox = W / 2 - ((minX + maxX) / 2) * scale;
+    const oy = H / 2 - ((minY + maxY) / 2) * scale;
+    const pos = (n) => ({ x: ox + n._x * scale, y: oy + n._y * scale });
+
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext("2d");
+
+    ctx.fillStyle = "#050810";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(120,160,220,.10)";
+    for (let x = 30; x < W; x += 40) {
+      for (let y = 30; y < H; y += 40) ctx.fillRect(x, y, 1, 1);
+    }
+
+    const byId = new Map(map.nodes.map(n => [n.id, n]));
+    for (const n of map.nodes) {
+      if (n.parent === -1) continue;
+      const p = byId.get(n.parent);
+      if (!p) continue;
+      const a = pos(p), b = pos(n);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = "rgba(127,212,255,.32)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    for (const n of map.nodes) {
+      const p = pos(n);
+      const r = (n.id === 0 ? 24 : 16);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = ["#e8f4ff", "#7fd4ff", "#ffd479", "#ff9ecb", "#9bffcb", "#c9a7ff"][(n._depth || 0) % 6];
+      ctx.fill();
+      ctx.font = (n.id === 0 ? "600 18px" : "15px") + ' "Segoe UI", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = n.id === 0 ? "#eaf6ff" : "#bcd2ec";
+      const label = n.text.length > 18 ? n.text.slice(0, 18) + "…" : n.text;
+      ctx.fillText(label, p.x, p.y + r + 8);
+    }
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.font = '600 18px "Segoe UI", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = "#7fd4ff";
+    ctx.fillText("群像大脑 · 蛛网图", 40, 38);
+    ctx.font = '13px "Segoe UI", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = "#5c7194";
+    ctx.fillText("房间 " + roomCode + " · " + new Date().toLocaleString("zh-CN"), 40, 68);
+
+    c.toBlob((blob) => {
+      if (blob) saveBlob(blob, "nebula-spider-" + roomCode + ".png");
+    }, "image/png");
+  }
+
+  function saveEndMeeting() {
+    const png = $("end-png").checked;
+    const json = $("end-json").checked;
+    const md = $("end-md").checked;
+    closeEndModal();
+    if (json) exportSpiderJSON();
+    if (md) exportSpiderMarkdown();
+    if (png) exportSpiderPNG();
+    setTimeout(finishLeave, 600);
+  }
+
+  // ---------------- 事件 ----------------
+  function leaveToLobby() {
+    if (roomCode && map && map.nodes.length) openEndModal();
+    else finishLeave();
+  }
+
+  $("end-cancel").addEventListener("click", closeEndModal);
+  $("end-back").addEventListener("click", closeEndModal);
+  $("end-leave").addEventListener("click", finishLeave);
+  $("end-save").addEventListener("click", saveEndMeeting);
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Escape" && document.body.classList.contains("end-open")) closeEndModal();
+  });
   $("nav-personal").addEventListener("click", () => setGroupMode(false));
   $("nav-group").addEventListener("click", () => setGroupMode(true));
   $("lobby-create").addEventListener("click", () => {
     const name = $("lobby-name").value.trim();
     if (!name) { alert("先填一个名字"); return; }
-    joinRoom(randomCode(), name);
+    const cap = Number($("lobby-cap").value) || DEFAULT_CAP;
+    joinRoom(randomCode(), name, cap);
   });
   $("lobby-join").addEventListener("click", () => {
     const name = $("lobby-name").value.trim();
     const code = $("lobby-room").value.trim();
     if (!name) { alert("先填一个名字"); return; }
     if (!code) { alert("输入房间号，或点“创建房间”"); return; }
-    joinRoom(code, name);
+    const cap = Number($("lobby-cap").value) || DEFAULT_CAP;
+    joinRoom(code, name, cap);
   });
   $("lobby-close").addEventListener("click", () => setGroupMode(false));
   $("btn-leave-room").addEventListener("click", leaveToLobby);
@@ -3473,7 +3689,11 @@ window.NEBULA = { DATA, camera: cam, selectNode, resetView, addStar, exportGraph
       members: Array.from(members.values()),
       chat,
       map
-    })
+    }),
+    spiderMarkdown,
+    exportSpiderJSON,
+    exportSpiderMarkdown,
+    exportSpiderPNG
   };
 })();
 </script>
