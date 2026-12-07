@@ -311,10 +311,11 @@ server/data/nebula.db
 - 创建组织
 - 短码加入
 - 邀请码生成、复制、撤销
+- 成员角色下拉、移除成员、移交社长
 
 ![登录与组织](docs/preview-auth-org.png)
 
-明细：[Phase 6A Slice 1](docs/architecture/phase-6a-slice-1.md) · [Slice 2](docs/architecture/phase-6a-slice-2.md)
+明细：[Phase 6A Slice 1](docs/architecture/phase-6a-slice-1.md) · [Slice 2](docs/architecture/phase-6a-slice-2.md) · [Slice 3](docs/architecture/phase-6a-slice-3.md)
 
 ![大脑面板](docs/preview-brain.png)
 

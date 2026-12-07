@@ -458,6 +458,48 @@ async function handleApi(req, res, url) {
     return json(200, { ok: true, member: mem });
   }
 
+  m = url.pathname.match(/^\/api\/orgs\/([^/]+)\/members\/([^/]+)$/);
+  if (m && req.method === "DELETE") {
+    const orgId = decodeURIComponent(m[1]);
+    const memberId = decodeURIComponent(m[2]);
+    const { role } = orgRole(req, url, orgId);
+    if (roleRank(role) < 3) return json(403, { error: "only owner can remove members" });
+    const row = getSnapshot.get(orgId);
+    if (!row) return json(404, { error: "not found" });
+    const snap = JSON.parse(row.json);
+    const mem = (snap.members || []).find((x) => x.id === memberId);
+    if (!mem || mem.role === "owner") return json(400, { error: "cannot remove owner" });
+    snap.members = snap.members.filter((x) => x.id !== memberId);
+    putSnapshot.run(orgId, JSON.stringify(snap), new Date().toISOString());
+    if (mem.userId) db.prepare("DELETE FROM org_members WHERE org_id = ? AND user_id = ?").run(orgId, mem.userId);
+    broadcast(orgId, { type: "snapshot", revision: getSnapshot.get(orgId).revision, snapshot: snap });
+    return json(200, { ok: true });
+  }
+
+  m = url.pathname.match(/^\/api\/orgs\/([^/]+)\/transfer$/);
+  if (m && req.method === "POST") {
+    const orgId = decodeURIComponent(m[1]);
+    const { role } = orgRole(req, url, orgId);
+    if (roleRank(role) < 3) return json(403, { error: "only owner can transfer" });
+    const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+    const memberId = String(body.memberId || "");
+    const row = getSnapshot.get(orgId);
+    if (!row) return json(404, { error: "not found" });
+    const snap = JSON.parse(row.json);
+    const target = (snap.members || []).find((x) => x.id === memberId);
+    if (!target || !target.userId) return json(400, { error: "目标必须是已登录成员" });
+    const oldOwner = (snap.members || []).find((x) => x.role === "owner");
+    if (!oldOwner) return json(400, { error: "no owner" });
+    oldOwner.role = "admin";
+    target.role = "owner";
+    snap.orgs[0].ownerId = target.id;
+    putSnapshot.run(orgId, JSON.stringify(snap), new Date().toISOString());
+    if (oldOwner.userId) addMembership.run(orgId, oldOwner.userId, "admin", new Date().toISOString());
+    addMembership.run(orgId, target.userId, "owner", new Date().toISOString());
+    broadcast(orgId, { type: "snapshot", revision: getSnapshot.get(orgId).revision, snapshot: snap });
+    return json(200, { ok: true });
+  }
+
   // 邀请码
   m = url.pathname.match(/^\/api\/orgs\/([^/]+)\/invites$/);
   if (m) {

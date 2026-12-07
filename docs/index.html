@@ -5493,6 +5493,7 @@ window.NEBULA_INVITE = {
   let authUser = null;
   let authOrgs = [];
   let authInvites = [];
+  let authMembers = [];
   let authBase = location.protocol.startsWith("http") ? location.origin : "http://127.0.0.1:8787";
   let pendingJoinCode = (location.pathname.match(/^\/j\/([A-Za-z0-9]+)/) || [])[1]
     || new URLSearchParams(location.search).get("join") || "";
@@ -5536,10 +5537,13 @@ window.NEBULA_INVITE = {
       const orgs = await authApi("/api/orgs");
       authOrgs = orgs.orgs || [];
       let invites = [];
+      let members = [];
       if (serverMode) {
         try { invites = (await authApi("/api/orgs/" + encodeURIComponent(org().id) + "/invites")).invites || []; } catch (e) {}
+        try { members = (await authApi("/api/orgs/" + encodeURIComponent(org().id) + "/members")).members || []; } catch (e) {}
       }
       authInvites = invites;
+      authMembers = members;
       renderAuthPanel();
     } catch (e) {
       authToken = "";
@@ -5555,6 +5559,7 @@ window.NEBULA_INVITE = {
     if (!body || !authUser) return;
     const current = org();
     const canManage = serverMode;
+    const myRole = (authOrgs.find((o) => o.id === current.id) || {}).role || "member";
     body.innerHTML = `
       <div class="auth-row"><b>${esc(authUser.name)}</b><span class="org-muted">已登录</span><button class="org-btn" data-auth="logout">退出</button></div>
       <div class="org-panel" style="margin-top:10px">
@@ -5572,6 +5577,21 @@ window.NEBULA_INVITE = {
           <button class="org-btn" data-auth="join-org">加入组织</button>
         </div>
       </div>
+      ${canManage && myRole === "owner" ? `<div class="org-panel">
+        <h3>成员管理 · ${esc(current.name)}</h3>
+        ${authMembers.map((m) => `<div class="auth-org-item">
+          <span class="grow"><b>${esc(m.name)}</b>
+            <span class="org-badge ${m.role}">${m.role === "owner" ? "社长" : m.role === "admin" ? "管理员" : "成员"}</span>
+            ${m.userId ? "" : `<span class="org-badge off">占位</span>`}
+          </span>
+          ${m.role === "owner" ? "" : `<select data-auth="member-role" data-id="${m.id}">
+            <option value="admin" ${m.role === "admin" ? "selected" : ""}>管理员</option>
+            <option value="member" ${m.role === "member" ? "selected" : ""}>成员</option>
+          </select>
+          <button class="org-btn danger" data-auth="remove-member" data-id="${m.id}">移除</button>
+          ${m.userId ? `<button class="org-btn" data-auth="transfer-owner" data-id="${m.id}">移交</button>` : ""}`}
+        </div>`).join("")}
+      </div>` : ""}
       ${canManage ? `<div class="org-panel">
         <h3>邀请管理 · ${esc(current.name)}</h3>
         <div class="auth-row">
@@ -5689,6 +5709,33 @@ window.NEBULA_INVITE = {
     refreshAuth();
   }
 
+  async function setMemberRole(id, role) {
+    try {
+      await authApi("/api/orgs/" + encodeURIComponent(org().id) + "/members/" + encodeURIComponent(id) + "/role", {
+        method: "POST", body: JSON.stringify({ role })
+      });
+      await refreshAuth();
+    } catch (e) { authStatus(e.message); }
+  }
+
+  async function removeMember(id) {
+    if (!confirm("移除这个成员？")) return;
+    try {
+      await authApi("/api/orgs/" + encodeURIComponent(org().id) + "/members/" + encodeURIComponent(id), { method: "DELETE" });
+      await refreshAuth();
+    } catch (e) { authStatus(e.message); }
+  }
+
+  async function transferOwner(id) {
+    if (!confirm("把社长移交给这个成员？你会变成管理员。")) return;
+    try {
+      await authApi("/api/orgs/" + encodeURIComponent(org().id) + "/transfer", {
+        method: "POST", body: JSON.stringify({ memberId: id })
+      });
+      await refreshAuth();
+    } catch (e) { authStatus(e.message); }
+  }
+
   function openAuthModal() {
     document.body.classList.add("auth-open");
     refreshAuth();
@@ -5711,6 +5758,13 @@ window.NEBULA_INVITE = {
     else if (act === "switch-org") switchOrg(b.dataset.id);
     else if (act === "create-invite") createOrgInvite();
     else if (act === "revoke") revokeOrgInvite(b.dataset.id);
+    else if (act === "remove-member") removeMember(b.dataset.id);
+    else if (act === "transfer-owner") transferOwner(b.dataset.id);
+  });
+  document.getElementById("auth-body").addEventListener("change", (e) => {
+    if (e.target.dataset.auth === "member-role") {
+      setMemberRole(e.target.dataset.id, e.target.value);
+    }
   });
   document.addEventListener("keydown", (e) => {
     if (e.code === "Escape" && document.body.classList.contains("auth-open")) closeAuthModal();

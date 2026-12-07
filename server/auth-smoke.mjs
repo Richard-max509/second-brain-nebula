@@ -46,4 +46,15 @@ if (!m) throw new Error("member not in snapshot");
 const promoted = await post(`/api/orgs/${orgId}/members/${m.id}/role`, { role: "admin" }, owner.data.token);
 if (promoted.status !== 200) throw new Error("promote " + JSON.stringify(promoted));
 
+const transferred = await post(`/api/orgs/${orgId}/transfer`, { memberId: m.id }, owner.data.token);
+if (transferred.status !== 200) throw new Error("transfer " + JSON.stringify(transferred));
+const orgsAfter = await get("/api/orgs", member.data.token);
+const mine = orgsAfter.data.orgs.find((o) => o.id === orgId);
+if (!mine || mine.role !== "owner") throw new Error("transfer role mismatch");
+
+const removed = await fetch(BASE + `/api/orgs/${orgId}/members/${members.data.members.find((x) => x.role === "admin").id}`, {
+  method: "DELETE", headers: { Authorization: "Bearer " + member.data.token }
+});
+if (removed.status !== 200) throw new Error("remove old owner failed " + removed.status);
+
 console.log("auth/org/invite ok", { orgId, code: inv.data.code, memberId: m.id });
