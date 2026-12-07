@@ -9,3 +9,8 @@ dist/shot*.png
 dist/nebula-context*.md
 .DS_Store
 dist/*.zip
+server/data/
+server/*.db
+server/*.db-wal
+server/*.db-shm
+启动社团服务.local.bat

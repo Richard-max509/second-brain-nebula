@@ -4343,6 +4343,12 @@ window.NEBULA_INVITE = {
   let currentFileUrl = null;
   const tabId = "orgtab_" + Math.random().toString(36).slice(2, 9);
   let syncChannel = null;
+  let serverMode = false;
+  let serverBase = "";
+  let serverToken = "";
+  let serverSocket = null;
+  let serverTimer = null;
+  let serverRetry = null;
   try {
     syncChannel = new BroadcastChannel("nebula.org.sync");
     syncChannel.onmessage = (ev) => {
@@ -4359,7 +4365,9 @@ window.NEBULA_INVITE = {
   function save(notify = true) {
     state.updatedAt = now();
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
-    if (notify && syncChannel) {
+    if (serverMode) {
+      scheduleServerSave();
+    } else if (notify && syncChannel) {
       try { syncChannel.postMessage({ type: "state", from: tabId, state }); } catch (e) {}
     }
   }
@@ -4393,7 +4401,9 @@ window.NEBULA_INVITE = {
     $("org-name").textContent = o.name || "组织工作台";
     $("org-meta").textContent =
       `${state.members.length} 成员 · ${state.departments.length} 部门 · 当前身份：社长`;
-    $("org-status-text").textContent = "本机存储 · 仅此浏览器";
+    $("org-status-text").textContent = serverMode
+      ? (serverSocket && serverSocket.readyState === 1 ? "已连接社团服务" : "社团服务 · 连接中")
+      : "本机存储 · 仅此浏览器";
 
     document.querySelectorAll("[data-org-tab]").forEach((b) => {
       b.classList.toggle("active", b.dataset.orgTab === tab);
@@ -4436,6 +4446,15 @@ window.NEBULA_INVITE = {
           <button class="org-btn" data-act="export">导出组织快照</button>
           <button class="org-btn" data-act="import">导入组织快照</button>
           <button class="org-btn danger" data-act="reset">重置示例组织</button>
+        </div>
+      </div>
+
+      <div class="org-panel">
+        <h3>社团服务</h3>
+        <p class="org-muted">连接自托管服务后，成员、消息、目标、文件元数据会跨设备同步；文件内容走服务端存储。</p>
+        <div class="org-form-row">
+          <button class="org-btn" data-act="connect-server">连接社团服务</button>
+          <button class="org-btn" data-act="disconnect-server">断开</button>
         </div>
       </div>
 
@@ -4804,6 +4823,10 @@ window.NEBULA_INVITE = {
       save(); render();
     } else if (act === "save-levels") {
       saveLevelsFromDom();
+    } else if (act === "connect-server") {
+      connectServer();
+    } else if (act === "disconnect-server") {
+      disconnectServer();
     } else if (act === "export") {
       download("nebula-org.json", JSON.stringify(state, null, 2));
     } else if (act === "import") {
@@ -4879,6 +4902,124 @@ window.NEBULA_INVITE = {
       $("nav-personal").classList.add("active");
     }
   });
+
+  // ---------------- Stage 5: self-hosted server ----------------
+  function serverHeaders(extra = {}) {
+    const h = { ...extra };
+    if (serverToken) h.Authorization = "Bearer " + serverToken;
+    return h;
+  }
+
+  function scheduleServerSave() {
+    if (!serverMode) return;
+    clearTimeout(serverTimer);
+    serverTimer = setTimeout(pushServerNow, 250);
+  }
+
+  async function pushServerNow() {
+    if (!serverMode || !serverBase) return;
+    try {
+      const res = await fetch(serverBase + "/api/v1/orgs/" + encodeURIComponent(org().id) + "/snapshot", {
+        method: "PUT",
+        headers: serverHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify(state)
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      $("org-status-text").textContent = "已连接社团服务 · rev " + (data.revision || "?");
+    } catch (e) {
+      $("org-status-text").textContent = "社团服务 · 同步失败";
+    }
+  }
+
+  function openServerSocket() {
+    if (!serverMode) return;
+    if (serverSocket) { try { serverSocket.close(); } catch (e) {} }
+    const wsBase = serverBase.replace(/^http/, "ws");
+    const q = "?org=" + encodeURIComponent(org().id) + (serverToken ? "&token=" + encodeURIComponent(serverToken) : "");
+    try {
+      serverSocket = new WebSocket(wsBase + "/ws" + q);
+      serverSocket.onopen = () => render();
+      serverSocket.onmessage = (ev) => {
+        try {
+          const d = JSON.parse(ev.data);
+          if (d.type === "snapshot" && d.snapshot) {
+            state = d.snapshot;
+            try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+            render();
+          }
+        } catch (e) {}
+      };
+      serverSocket.onclose = () => {
+        serverSocket = null;
+        if (serverMode) {
+          $("org-status-text").textContent = "社团服务 · 重连中";
+          clearTimeout(serverRetry);
+          serverRetry = setTimeout(openServerSocket, 2000);
+        }
+      };
+      serverSocket.onerror = () => {};
+    } catch (e) {
+      serverSocket = null;
+    }
+  }
+
+  async function connectServer() {
+    const fallback = location.protocol.startsWith("http") ? location.origin : "http://127.0.0.1:8787";
+    const base = (prompt("社团服务地址", fallback) || "").trim().replace(/\/+$/, "");
+    if (!base) return;
+    const token = (prompt("访问令牌（没有就留空）", "") || "").trim();
+
+    try {
+      const health = await fetch(base + "/api/health", {
+        headers: serverHeaders(), signal: AbortSignal.timeout(3000)
+      });
+      if (!health.ok) throw new Error("health " + health.status);
+    } catch (e) {
+      alert("连不上服务。先在项目目录运行：node server/server.mjs\n然后访问 http://127.0.0.1:8787/");
+      return;
+    }
+
+    try {
+      const res = await fetch(base + "/api/v1/orgs/" + encodeURIComponent(org().id) + "/snapshot", {
+        headers: serverHeaders()
+      });
+      if (res.ok) {
+        const data = await res.json();
+        state = data.snapshot;
+        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      } else if (res.status === 404) {
+        await fetch(base + "/api/v1/orgs/" + encodeURIComponent(org().id) + "/snapshot", {
+          method: "PUT",
+          headers: serverHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify(state)
+        });
+      } else {
+        throw new Error("HTTP " + res.status);
+      }
+      serverBase = base;
+      serverToken = token;
+      serverMode = true;
+      openServerSocket();
+      render();
+      alert("已连接社团服务。多设备打开同一服务即可同步。");
+    } catch (e) {
+      alert("连接失败：" + e.message);
+    }
+  }
+
+  function disconnectServer() {
+    serverMode = false;
+    clearTimeout(serverTimer);
+    clearTimeout(serverRetry);
+    if (serverSocket) {
+      try { serverSocket.close(); } catch (e) {}
+      serverSocket = null;
+    }
+    serverBase = "";
+    serverToken = "";
+    render();
+  }
 
   // ---------------- Stage 3: channels / messages / files ----------------
   const channelKind = { public: "公开", department: "部门", project: "项目", dm: "私聊" };
@@ -5046,14 +5187,33 @@ window.NEBULA_INVITE = {
     const id = uid("file");
     const text = `# ${msg.text.slice(0, 40)}\n\n${msg.text}\n\n来源：${userName(msg.senderId)} ${new Date(msg.createdAt).toLocaleString("zh-CN")}`;
     const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
-    try {
-      await idbPut(id, blob);
-    } catch (e) {
-      alert("浏览器不支持本地文件存储");
-      return;
+    let storageKey = "idb://" + id;
+    if (serverMode) {
+      try {
+        const res = await fetch(serverBase + "/api/v1/files/" + encodeURIComponent(id), {
+          method: "PUT",
+          headers: serverHeaders({
+            "Content-Type": "text/markdown;charset=utf-8",
+            "X-File-Name": encodeURIComponent("聊天消息-" + id.slice(-5) + ".md")
+          }),
+          body: blob
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        storageKey = "srv://" + id;
+      } catch (e) {
+        alert("存入社团服务失败：" + e.message);
+        return;
+      }
+    } else {
+      try {
+        await idbPut(id, blob);
+      } catch (e) {
+        alert("浏览器不支持本地文件存储");
+        return;
+      }
     }
     state.files.push({
-      id, name: "聊天消息-" + id.slice(-5) + ".md", storageKey: "idb://" + id,
+      id, name: "聊天消息-" + id.slice(-5) + ".md", storageKey,
       mime: "text/markdown", size: blob.size, version: 1, previousVersionId: null,
       ownerId: currentUser().id, visibility: { scope: "org", ids: [] },
       tags: ["聊天沉淀"], createdAt: now()
@@ -5127,9 +5287,28 @@ window.NEBULA_INVITE = {
     for (const raw of files) {
       const old = state.files.filter((f) => f.name === raw.name).sort((a, b) => b.version - a.version)[0];
       const id = uid("file");
-      try { await idbPut(id, raw); } catch (e) { alert("文件存储失败"); break; }
+      let storageKey = "idb://" + id;
+      if (serverMode) {
+        try {
+          const res = await fetch(serverBase + "/api/v1/files/" + encodeURIComponent(id), {
+            method: "PUT",
+            headers: serverHeaders({
+              "Content-Type": raw.type || "application/octet-stream",
+              "X-File-Name": encodeURIComponent(raw.name)
+            }),
+            body: raw
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          storageKey = "srv://" + id;
+        } catch (e) {
+          alert("上传到社团服务失败：" + e.message);
+          break;
+        }
+      } else {
+        try { await idbPut(id, raw); } catch (e) { alert("文件存储失败"); break; }
+      }
       state.files.push({
-        id, name: raw.name, storageKey: "idb://" + id, mime: raw.type || "application/octet-stream",
+        id, name: raw.name, storageKey, mime: raw.type || "application/octet-stream",
         size: raw.size, version: old ? old.version + 1 : 1, previousVersionId: old ? old.id : null,
         ownerId: currentUser().id, visibility: { scope, ids: [] },
         tags, createdAt: now()
@@ -5139,11 +5318,26 @@ window.NEBULA_INVITE = {
     save(); render();
   }
 
+  async function blobForFile(f) {
+    if (!f) return null;
+    if (f.storageKey && f.storageKey.startsWith("srv://") && serverMode) {
+      try {
+        const res = await fetch(serverBase + "/api/v1/files/" + encodeURIComponent(f.id), {
+          headers: serverHeaders()
+        });
+        if (!res.ok) return null;
+        return await res.blob();
+      } catch (e) {
+        return null;
+      }
+    }
+    try { return await idbGet(f.id); } catch (e) { return null; }
+  }
+
   async function previewFile(id) {
     const f = state.files.find((x) => x.id === id);
     if (!f) return;
-    let blob = null;
-    try { blob = await idbGet(id); } catch (e) {}
+    const blob = await blobForFile(f);
     if (!blob) { alert("找不到文件内容（可能已被清理）"); return; }
     if (currentFileUrl) URL.revokeObjectURL(currentFileUrl);
     currentFileUrl = URL.createObjectURL(blob);
@@ -5174,8 +5368,7 @@ window.NEBULA_INVITE = {
   async function downloadFile(id) {
     const f = state.files.find((x) => x.id === id);
     if (!f) return;
-    let blob = null;
-    try { blob = await idbGet(id); } catch (e) {}
+    const blob = await blobForFile(f);
     if (!blob) { alert("找不到文件内容"); return; }
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -5186,8 +5379,17 @@ window.NEBULA_INVITE = {
 
   async function deleteFile(id) {
     if (!confirm("删除这个文件？历史版本不会自动删除。")) return;
-    state.files = state.files.filter((f) => f.id !== id);
-    try { await idbDel(id); } catch (e) {}
+    const f = state.files.find((x) => x.id === id);
+    state.files = state.files.filter((x) => x.id !== id);
+    try {
+      if (f && f.storageKey && f.storageKey.startsWith("srv://") && serverMode) {
+        await fetch(serverBase + "/api/v1/files/" + encodeURIComponent(id), {
+          method: "DELETE", headers: serverHeaders()
+        });
+      } else {
+        await idbDel(id);
+      }
+    } catch (e) {}
     save(); render();
   }
 

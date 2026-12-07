@@ -3,7 +3,7 @@
 > 用 C 语言把 Markdown 笔记变成星云；中间是白色“大脑”，周围是**彩色副星团**（基础 20 个，可继续无限添加）。
 >
 > 快速上手、目录、边界：[基础说明](docs/基础说明.md)  
-> 架构设计：[数据模型](docs/architecture/data-model.md) · [存储接口](docs/architecture/storage-interface.md) · [Stage 1 报告](docs/architecture/stage-1-report.md) · [Stage 2 报告](docs/architecture/stage-2-report.md) · [Stage 3 报告](docs/architecture/stage-3-report.md) · [Stage 4 报告](docs/architecture/stage-4-report.md)
+> 架构设计：[数据模型](docs/architecture/data-model.md) · [存储接口](docs/architecture/storage-interface.md) · [Stage 1](docs/architecture/stage-1-report.md) · [Stage 2](docs/architecture/stage-2-report.md) · [Stage 3](docs/architecture/stage-3-report.md) · [Stage 4](docs/architecture/stage-4-report.md) · [Stage 5](docs/architecture/stage-5-report.md)
 
 ![默认：大脑 + 彩色副星团](docs/preview.png)
 
@@ -247,6 +247,52 @@
 - 真实撤销/短码/审计要等 Stage 5 服务端
 
 详细：[Stage 4 报告](docs/architecture/stage-4-report.md)
+
+---
+
+## 轻量自托管服务（Stage 5 MVP）
+
+零 npm 依赖，Node.js 22.5+：
+
+```bash
+node server/server.mjs
+```
+
+打开：
+
+```
+http://127.0.0.1:8787/
+```
+
+或双击：
+
+```
+启动社团服务.bat
+```
+
+组织工作台 → 概览 → **连接社团服务**：
+
+- 快照存 SQLite
+- 文件存 SQLite BLOB
+- WebSocket 广播快照
+- 可选 `NEBULA_TOKEN`
+- Docker：`docker compose up -d`
+
+数据目录：
+
+```
+server/data/nebula.db
+```
+
+### 边界
+
+- 单组织快照，不是完整多租户
+- 没有密码登录/角色服务端校验
+- 邀请码仍是客户端自包含码
+- WebSocket 广播完整快照，不是增量
+- 公网部署需 HTTPS、反向代理、备份、限流
+
+详细：[Stage 5 报告](docs/architecture/stage-5-report.md) · [服务端说明](server/README.md)
 
 ![大脑面板](docs/preview-brain.png)
 

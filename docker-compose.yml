@@ -1,0 +1,12 @@
+services:
+  nebula:
+    build: .
+    ports:
+      - "8787:8787"
+    environment:
+      PORT: "8787"
+      HOST: "0.0.0.0"
+      NEBULA_TOKEN: "${NEBULA_TOKEN:-}"
+    volumes:
+      - ./server/data:/app/server/data
+    restart: unless-stopped

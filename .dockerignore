@@ -1,0 +1,10 @@
+build/
+build-cmake/
+dist/*.zip
+dist/nebula-context*.md
+server/data/
+docs/preview*.png
+demo-vault/
+demo.notes.txt
+.git/
+.gitignore

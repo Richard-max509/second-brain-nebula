@@ -1,0 +1,14 @@
+{
+  "name": "nebula-server",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Nebula OS lightweight self-hosted server (zero dependencies)",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "smoke": "node smoke.mjs"
+  }
+}

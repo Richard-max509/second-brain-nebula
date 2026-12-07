@@ -1,6 +1,6 @@
 # 架构文档
 
-当前处于 **Stage 4：局部星云邀请码（本地版）**。
+当前处于 **Stage 5：轻量自托管服务（MVP）**。
 
 - [统一数据模型](data-model.md)
 - [存储接口层](storage-interface.md)
@@ -8,6 +8,7 @@
 - [Stage 2 报告](stage-2-report.md)
 - [Stage 3 报告](stage-3-report.md)
 - [Stage 4 报告](stage-4-report.md)
+- [Stage 5 报告](stage-5-report.md)
 
 代码：
 
